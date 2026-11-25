@@ -1,0 +1,839 @@
+﻿
+/* =========================================
+   TEMA OSCURO GLOBAL - COMUNIDAD CONECTA
+========================================= */
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --azul-oscuro: #101d31;
+    --azul: #6da9e8;
+    --azul-claro: #1d3049;
+    --fondo: #0d1726;
+    --blanco: #172438;
+    --texto: #e2eaf4;
+    --texto-secundario: #a1b0c3;
+    --borde: #2b3b51;
+    --verde: #4ab77a;
+}
+
+    /* Fondo y texto general */
+
+    html[data-theme="dark"] body,
+    html[data-theme="dark"] .pagina-inicio {
+        background-color: #0d1726 !important;
+        color: #e2eaf4;
+    }
+
+    html[data-theme="dark"] .zona-principal {
+        background-color: #0d1726;
+    }
+
+    /* Barra superior */
+
+    html[data-theme="dark"] .barra-superior {
+        background: #142136;
+        border-bottom-color: #2b3b51;
+    }
+
+        html[data-theme="dark"] .barra-superior h1,
+        html[data-theme="dark"] .modulo-intro h2,
+        html[data-theme="dark"] .encabezado-seccion h2,
+        html[data-theme="dark"] .tabla-cabecera h3 {
+            color: #e5edf7;
+        }
+
+    html[data-theme="dark"] .miga,
+    html[data-theme="dark"] .perfil-info span {
+        color: #9aabc0;
+    }
+
+    html[data-theme="dark"] .perfil-info strong {
+        color: #e5edf7;
+    }
+
+    html[data-theme="dark"] .enlace-perfil:hover {
+        background: #20314a;
+    }
+
+    html[data-theme="dark"] .avatar {
+        background: #263d5c;
+        color: #c6ddfa;
+    }
+
+    /* Barra lateral */
+
+    html[data-theme="dark"] .barra-lateral {
+        background: #101d31;
+        color: #e2eaf4;
+    }
+
+    html[data-theme="dark"] .enlace-menu {
+        color: #d1dceb;
+    }
+
+        html[data-theme="dark"] .enlace-menu:hover,
+        html[data-theme="dark"] .enlace-menu.activo {
+            background: #29466d;
+            color: #ffffff;
+        }
+
+    html[data-theme="dark"] .menu-titulo {
+        color: #9aabc0;
+    }
+
+    html[data-theme="dark"] .ayuda-card {
+        background: #192c46;
+        border-color: #344c6d;
+    }
+
+    /* Tarjetas y contenedores */
+
+    html[data-theme="dark"] .resumen-card,
+    html[data-theme="dark"] .tabla-contenedor,
+    html[data-theme="dark"] .estadistica,
+    html[data-theme="dark"] .acceso-card {
+        background: #172438;
+        border-color: #2b3b51;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    }
+
+        html[data-theme="dark"] .resumen-card span,
+        html[data-theme="dark"] .estadistica > p,
+        html[data-theme="dark"] .estadistica > span,
+        html[data-theme="dark"] .acceso-card p,
+        html[data-theme="dark"] .modulo-intro p,
+        html[data-theme="dark"] .tabla-cabecera p {
+            color: #a1b0c3;
+        }
+
+        html[data-theme="dark"] .resumen-card strong,
+        html[data-theme="dark"] .estadistica > strong,
+        html[data-theme="dark"] .acceso-card h3,
+        html[data-theme="dark"] .nombre-registro strong {
+            color: #e5edf7;
+        }
+
+        html[data-theme="dark"] .acceso-card:hover {
+            background: #1c2d44;
+        }
+
+    html[data-theme="dark"] .pie-inicio {
+        color: #91a2b8;
+    }
+
+    /* Tabla */
+
+    html[data-theme="dark"] .tabla-scroll th {
+        background: #202f45;
+        color: #b9c8dc;
+    }
+
+    html[data-theme="dark"] .tabla-scroll td {
+        color: #c5d1e0;
+        border-top-color: #2b3b51;
+    }
+
+    html[data-theme="dark"] .tabla-scroll tbody tr:hover {
+        background: #1d2d43;
+    }
+
+    html[data-theme="dark"] .tabla-pie {
+        background: #172438;
+        border-top-color: #2b3b51;
+        color: #a1b0c3;
+    }
+
+        html[data-theme="dark"] .tabla-pie button {
+            color: #8bbaf0;
+        }
+
+    html[data-theme="dark"] .sin-resultados {
+        color: #a1b0c3 !important;
+    }
+
+    html[data-theme="dark"] .nombre-registro small {
+        color: #91a2b8;
+    }
+
+    html[data-theme="dark"] .registro-icono {
+        background: #263d5c;
+        color: #9cc7f5;
+    }
+
+    /* Búsqueda, filtros y formularios */
+
+    html[data-theme="dark"] .busqueda {
+        background: #111e31;
+        border-color: #35465e;
+    }
+
+        html[data-theme="dark"] .busqueda span {
+            color: #9aabc0;
+        }
+
+        html[data-theme="dark"] .busqueda input,
+        html[data-theme="dark"] .filtros select,
+        html[data-theme="dark"] .form-grid input,
+        html[data-theme="dark"] .form-grid select,
+        html[data-theme="dark"] .form-grid textarea,
+        html[data-theme="dark"] .campo input,
+        html[data-theme="dark"] .campo select,
+        html[data-theme="dark"] .campo textarea {
+            background-color: #111e31;
+            color: #e2eaf4;
+            border-color: #35465e;
+        }
+
+    html[data-theme="dark"] input::placeholder,
+    html[data-theme="dark"] textarea::placeholder {
+        color: #8294aa;
+    }
+
+    html[data-theme="dark"] .form-grid .campo label,
+    html[data-theme="dark"] .campo label {
+        color: #c1cede;
+    }
+
+    html[data-theme="dark"] select option {
+        background: #172438;
+        color: #e2eaf4;
+    }
+
+    html[data-theme="dark"] input:focus,
+    html[data-theme="dark"] select:focus,
+    html[data-theme="dark"] textarea:focus,
+    html[data-theme="dark"] .busqueda:focus-within {
+        border-color: #6da9e8;
+        box-shadow: 0 0 0 3px rgba(109, 169, 232, 0.13);
+    }
+
+    /* Botones */
+
+    html[data-theme="dark"] .btn-crear {
+        background: #285b91;
+        color: #ffffff;
+    }
+
+        html[data-theme="dark"] .btn-crear:hover {
+            background: #3472ae;
+        }
+
+    html[data-theme="dark"] .btn-vincular-ayuda {
+        color: #c3ddfa !important;
+        background: #1b2d45 !important;
+        border-color: #47617f !important;
+    }
+
+        html[data-theme="dark"] .btn-vincular-ayuda:hover {
+            background: #263e5c !important;
+        }
+
+    html[data-theme="dark"] .btn-accion {
+        background: #1b2a40;
+        color: #c6d4e5;
+        border-color: #3a4c65;
+    }
+
+        html[data-theme="dark"] .btn-accion:hover {
+            background: #29415f;
+            color: #ffffff;
+        }
+
+        html[data-theme="dark"] .btn-accion:disabled {
+            background: #202c3d;
+            color: #77869a;
+        }
+
+    html[data-theme="dark"] .btn-cancelar {
+        background: #1b2a40;
+        color: #d2deed;
+        border-color: #3a4c65;
+    }
+
+    html[data-theme="dark"] .btn-cerrar {
+        background: #26374f;
+        color: #dce6f2;
+    }
+
+    /* Ventanas modales */
+
+    html[data-theme="dark"] .modal {
+        background: #172438;
+        color: #e2eaf4;
+        border-color: #34465f;
+    }
+
+    html[data-theme="dark"] .modal-cabecera h2 {
+        color: #e5edf7;
+    }
+
+    html[data-theme="dark"] .detalle-item {
+        border-bottom-color: #35465e;
+    }
+
+        html[data-theme="dark"] .detalle-item span {
+            color: #9aabc0;
+        }
+
+        html[data-theme="dark"] .detalle-item strong,
+        html[data-theme="dark"] .detalle-item p {
+            color: #dce6f2;
+        }
+
+    /* Elementos adicionales */
+
+    html[data-theme="dark"] .nombre-registro,
+    html[data-theme="dark"] .detalles-contenido {
+        color: #dce6f2;
+    }
+
+    html[data-theme="dark"] .oferta-vinculada {
+        color: #e1bd7c;
+    }
+
+    html[data-theme="dark"] .ayuda-historial {
+        color: #a1b0c3;
+    }
+
+    html[data-theme="dark"] .estado-cancelada {
+        color: #ffb4b4;
+        background: #512d37;
+    }
+
+/* Botón accesible para cambiar el tema */
+
+.btn-tema {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    display: grid;
+    place-items: center;
+    margin-left: auto;
+    padding: 0;
+    border: 1px solid #dce4ef;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #214e83;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+    .btn-tema svg {
+        width: 20px;
+        height: 20px;
+        display: block;
+    }
+
+    .btn-tema:hover {
+        background: #eaf1fa;
+    }
+
+    .btn-tema:focus-visible {
+        outline: 3px solid #6da9e8;
+        outline-offset: 3px;
+    }
+
+html[data-theme="dark"] .btn-tema {
+    background: #20344f;
+    color: #f4d58b;
+    border-color: #435b79;
+}
+
+    html[data-theme="dark"] .btn-tema:hover {
+        background: #2a4464;
+    }
+
+/* Adaptación móvil */
+
+@media (max-width: 480px) {
+    .btn-tema {
+        width: 38px;
+        height: 38px;
+        flex-basis: 38px;
+    }
+}
+
+/* =========================================
+   AJUSTES ESPECÍFICOS DEL MODO OSCURO
+   MASCOTAS, USUARIOS Y PERFIL
+========================================= */
+
+
+/* =========================================
+   MÓDULO: MASCOTAS
+========================================= */
+
+/* Herramientas y filtros */
+
+html[data-theme="dark"] .mascotas-herramientas select {
+    background: #111e31;
+    color: #e2eaf4;
+    border-color: #35465e;
+}
+
+    html[data-theme="dark"] .mascotas-herramientas select:focus {
+        border-color: #6da9e8;
+    }
+
+/* Encabezado de galería */
+
+html[data-theme="dark"] .galeria-cabecera h2 {
+    color: #e5edf7;
+}
+
+html[data-theme="dark"] .galeria-cabecera > span {
+    color: #a1b0c3;
+}
+
+/* Tarjetas */
+
+html[data-theme="dark"] .mascota-card {
+    background: #172438;
+    border-color: #2b3b51;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+    html[data-theme="dark"] .mascota-card:hover {
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+
+/* Espacios de fotografías */
+
+html[data-theme="dark"] .mascota-foto {
+    background: #20344f;
+}
+
+html[data-theme="dark"] .mascota-sin-foto {
+    background: #20344f;
+    color: #8bbaf0;
+}
+
+/* Contenido de tarjetas */
+
+html[data-theme="dark"] .mascota-titulo h3 {
+    color: #e5edf7;
+}
+
+html[data-theme="dark"] .mascota-especie {
+    color: #a1b0c3;
+}
+
+html[data-theme="dark"] .mascota-ubicacion {
+    color: #c1cede;
+}
+
+html[data-theme="dark"] .mascota-descripcion {
+    color: #aab9cc;
+}
+
+/* Botones de tarjetas */
+
+html[data-theme="dark"] .mascota-acciones {
+    border-top-color: #304158;
+}
+
+    html[data-theme="dark"] .mascota-acciones button {
+        background: #20344f;
+        color: #a8cbf2;
+        border-color: #3a506d;
+    }
+
+        html[data-theme="dark"] .mascota-acciones button:hover {
+            background: #2b4668;
+            color: #ffffff;
+        }
+
+    html[data-theme="dark"] .mascota-acciones .accion-eliminar {
+        color: #ffaaaa;
+        border-color: #68404a;
+    }
+
+        html[data-theme="dark"] .mascota-acciones .accion-eliminar:hover {
+            background: #512d37;
+            color: #ffc1c1;
+        }
+
+/* Sin resultados */
+
+html[data-theme="dark"] .mascota-vacio {
+    background: #172438;
+    border-color: #2b3b51;
+    color: #a1b0c3;
+}
+
+    html[data-theme="dark"] .mascota-vacio strong {
+        color: #e2eaf4;
+    }
+
+
+/* =========================================
+   MÓDULO: USUARIOS
+========================================= */
+
+/* Fondo principal del módulo */
+
+html[data-theme="dark"] .pagina-modulo,
+html[data-theme="dark"] .pagina-modulo .zona-principal {
+    background: #0d1726;
+    color: #e2eaf4;
+}
+
+    /* Encabezado de presentación */
+
+    html[data-theme="dark"] .pagina-modulo .modulo-intro {
+        background: #172438;
+        border-color: #2b3b51;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+    }
+
+        html[data-theme="dark"] .pagina-modulo .modulo-intro h2 {
+            color: #e5edf7;
+        }
+
+        html[data-theme="dark"] .pagina-modulo .modulo-intro p {
+            color: #aab9cc;
+        }
+
+    html[data-theme="dark"] .pagina-modulo .etiqueta {
+        color: #8bbaf0;
+    }
+
+    /* Botones secundarios */
+
+    html[data-theme="dark"] .pagina-modulo .btn-secundario {
+        background: #20344f;
+        color: #d5e3f3;
+        border-color: #405775;
+    }
+
+        html[data-theme="dark"] .pagina-modulo .btn-secundario:hover {
+            background: #294565;
+        }
+
+    /* Tarjetas de resumen */
+
+    html[data-theme="dark"] .pagina-modulo .resumen-card {
+        background: #172438;
+        border-color: #2b3b51;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+    }
+
+        html[data-theme="dark"] .pagina-modulo .resumen-card > span,
+        html[data-theme="dark"] .pagina-modulo .resumen-card > p {
+            color: #a1b0c3;
+        }
+
+        html[data-theme="dark"] .pagina-modulo .resumen-card > strong {
+            color: #e5edf7;
+        }
+
+    /* Contenedor de tabla */
+
+    html[data-theme="dark"] .pagina-modulo .tabla-contenedor {
+        background: #172438;
+        border-color: #2b3b51;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.15);
+    }
+
+    html[data-theme="dark"] .pagina-modulo .tabla-encabezado h2 {
+        color: #e5edf7;
+    }
+
+    html[data-theme="dark"] .pagina-modulo .tabla-encabezado p {
+        color: #a1b0c3;
+    }
+
+    /* Filtros de usuarios */
+
+    html[data-theme="dark"] .pagina-modulo .filtros-tabla input,
+    html[data-theme="dark"] .pagina-modulo .filtros-tabla select {
+        background: #111e31;
+        color: #e2eaf4;
+        border-color: #35465e;
+    }
+
+        html[data-theme="dark"] .pagina-modulo .filtros-tabla input::placeholder {
+            color: #8294aa;
+        }
+
+    /* Tabla de usuarios */
+
+    html[data-theme="dark"] .pagina-modulo .tabla-datos thead {
+        background: #202f45;
+    }
+
+    html[data-theme="dark"] .pagina-modulo .tabla-datos th {
+        background: #202f45;
+        color: #b9c8dc;
+    }
+
+    html[data-theme="dark"] .pagina-modulo .tabla-datos td {
+        color: #c5d1e0;
+        border-top-color: #304158;
+    }
+
+    html[data-theme="dark"] .pagina-modulo .tabla-datos tbody tr:hover {
+        background: #22344c;
+    }
+
+    html[data-theme="dark"] .pagina-modulo .usuario-tabla {
+        color: #e2eaf4;
+    }
+
+    html[data-theme="dark"] .pagina-modulo .avatar-pequeno {
+        background: #29415f;
+        color: #b8d8fa;
+    }
+
+    /* Roles */
+
+    html[data-theme="dark"] .pagina-modulo .etiqueta-rol {
+        background: #29415f;
+        color: #c4ddfa;
+    }
+
+    /* Acciones de usuarios */
+
+    html[data-theme="dark"] .pagina-modulo .accion-btn {
+        background: #20344f;
+        color: #a8cbf2;
+        border-color: #3a506d;
+    }
+
+        html[data-theme="dark"] .pagina-modulo .accion-btn:hover {
+            background: #2b4668;
+            color: #ffffff;
+        }
+
+    html[data-theme="dark"] .pagina-modulo .accion-eliminar {
+        color: #ffaaaa;
+        border-color: #68404a;
+    }
+
+        html[data-theme="dark"] .pagina-modulo .accion-eliminar:hover {
+            background: #512d37;
+        }
+
+    /* Pie de tabla */
+
+    html[data-theme="dark"] .pagina-modulo .tabla-pie {
+        background: #172438;
+        border-top-color: #304158;
+        color: #a1b0c3;
+    }
+
+    /* Modales de usuarios */
+
+    html[data-theme="dark"] .pagina-modulo .modal-contenido {
+        background: #172438;
+        color: #e2eaf4;
+    }
+
+    html[data-theme="dark"] .pagina-modulo .modal-encabezado h2 {
+        color: #e5edf7;
+    }
+
+    html[data-theme="dark"] .pagina-modulo .modal-encabezado p {
+        color: #a1b0c3;
+    }
+
+    html[data-theme="dark"] .pagina-modulo .modal-cerrar {
+        background: #26374f;
+        color: #dce6f2;
+    }
+
+    html[data-theme="dark"] .pagina-modulo .campo label {
+        color: #c1cede;
+    }
+
+    html[data-theme="dark"] .pagina-modulo .campo input,
+    html[data-theme="dark"] .pagina-modulo .campo select {
+        background: #111e31;
+        color: #e2eaf4;
+        border-color: #35465e;
+    }
+
+    html[data-theme="dark"] .pagina-modulo .detalle-usuario h3 {
+        color: #e5edf7;
+    }
+
+    html[data-theme="dark"] .pagina-modulo .detalle-fila {
+        border-top-color: #304158;
+    }
+
+        html[data-theme="dark"] .pagina-modulo .detalle-fila strong {
+            color: #9eafc4;
+        }
+
+        html[data-theme="dark"] .pagina-modulo .detalle-fila span {
+            color: #e2eaf4;
+        }
+
+    html[data-theme="dark"] .pagina-modulo .modal-acciones {
+        border-top-color: #304158;
+    }
+
+    html[data-theme="dark"] .pagina-modulo .mensaje-vacio {
+        color: #a1b0c3;
+    }
+
+
+/* =========================================
+   MÓDULO: MI PERFIL
+========================================= */
+
+/* Resumen superior */
+
+html[data-theme="dark"] .perfil-resumen {
+    background: #172438;
+    border-color: #2b3b51;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+}
+
+html[data-theme="dark"] .perfil-foto-vista {
+    background: #263d5c;
+    border-color: #354b68;
+    color: #b8d8fa;
+}
+
+html[data-theme="dark"] .perfil-identidad h2 {
+    color: #e5edf7;
+}
+
+html[data-theme="dark"] .perfil-identidad > p:not(.texto-superior) {
+    color: #a1b0c3;
+}
+
+html[data-theme="dark"] .texto-superior {
+    color: #8bbaf0;
+}
+
+html[data-theme="dark"] .perfil-rol {
+    background: #29415f;
+    color: #c4ddfa;
+}
+
+html[data-theme="dark"] .perfil-fecha {
+    color: #a1b0c3;
+}
+
+    html[data-theme="dark"] .perfil-fecha strong {
+        color: #dce6f2;
+    }
+
+/* Tarjetas de secciones */
+
+html[data-theme="dark"] .perfil-seccion {
+    background: #172438;
+    border-color: #2b3b51;
+    box-shadow: 0 3px 13px rgba(0, 0, 0, 0.12);
+}
+
+html[data-theme="dark"] .perfil-seccion-cabecera h2 {
+    color: #e5edf7;
+}
+
+html[data-theme="dark"] .perfil-seccion-cabecera p {
+    color: #a1b0c3;
+}
+
+/* Campos de formulario */
+
+html[data-theme="dark"] .perfil-form-grid .campo label {
+    color: #c1cede;
+}
+
+html[data-theme="dark"] .perfil-form-grid .campo input,
+html[data-theme="dark"] .perfil-form-grid .campo select,
+html[data-theme="dark"] .perfil-form-grid .campo textarea {
+    background: #111e31;
+    color: #e2eaf4;
+    border-color: #35465e;
+}
+
+    html[data-theme="dark"] .perfil-form-grid .campo input::placeholder,
+    html[data-theme="dark"] .perfil-form-grid .campo textarea::placeholder {
+        color: #8294aa;
+    }
+
+    html[data-theme="dark"] .perfil-form-grid .campo input:focus,
+    html[data-theme="dark"] .perfil-form-grid .campo select:focus,
+    html[data-theme="dark"] .perfil-form-grid .campo textarea:focus {
+        border-color: #6da9e8;
+        box-shadow: 0 0 0 3px rgba(109, 169, 232, 0.13);
+    }
+
+html[data-theme="dark"] .campo-ayuda {
+    color: #91a2b8;
+}
+
+/* Separador de acciones */
+
+html[data-theme="dark"] .perfil-acciones {
+    border-top-color: #304158;
+}
+
+/* Información de cuenta */
+
+html[data-theme="dark"] .perfil-dato {
+    background: #203047;
+    border-color: #35465e;
+}
+
+    html[data-theme="dark"] .perfil-dato span {
+        color: #a1b0c3;
+    }
+
+    html[data-theme="dark"] .perfil-dato strong {
+        color: #e2eaf4;
+    }
+
+/* Habilidades */
+
+html[data-theme="dark"] .habilidades-opciones .habilidad-opcion {
+    background: #1b2a40;
+    border-color: #3a4c65;
+}
+
+    html[data-theme="dark"] .habilidades-opciones .habilidad-opcion:hover {
+        background: #263b56;
+        border-color: #688bb2;
+    }
+
+    html[data-theme="dark"] .habilidades-opciones .habilidad-opcion span {
+        color: #d2deed;
+    }
+
+    html[data-theme="dark"] .habilidades-opciones .habilidad-opcion input[type="checkbox"] {
+        background: #111e31;
+        border-color: #667b96;
+    }
+
+        html[data-theme="dark"] .habilidades-opciones .habilidad-opcion input[type="checkbox"]:checked {
+            background: #3472ae;
+            border-color: #3472ae;
+        }
+
+    html[data-theme="dark"] .habilidades-opciones .habilidad-opcion:has(input:checked) {
+        background: #263e5b;
+        border-color: #6da9e8;
+    }
+
+        html[data-theme="dark"] .habilidades-opciones .habilidad-opcion:has(input:checked) span {
+            color: #d9eaff;
+        }
+/* Fotografía de usuario en la barra superior */
+
+.barra-superior .avatar {
+    overflow: hidden;
+    padding: 0;
+}
+
+    .barra-superior .avatar img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        border-radius: inherit;
+    }

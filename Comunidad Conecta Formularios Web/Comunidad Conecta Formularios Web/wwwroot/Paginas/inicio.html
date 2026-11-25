@@ -1,4 +1,3 @@
-﻿
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -24,21 +23,43 @@
         <p class="menu-titulo">MENÚ PRINCIPAL</p>
 
         <nav class="navegacion">
+
             <a href="/paginas/inicio.html" class="enlace-menu activo">
                 <span>⌂</span> Inicio
             </a>
+
             <a href="/paginas/donaciones.html" class="enlace-menu">
                 <span>♡</span> Donaciones
             </a>
+
             <a href="/paginas/solicitudes.html" class="enlace-menu">
                 <span>▤</span> Solicitudes
             </a>
+
+            <a href="/paginas/ofrecer-ayuda.html" class="enlace-menu">
+                <span>✚</span> Ofrecer ayuda
+            </a>
+
             <a href="/paginas/mascotas.html" class="enlace-menu">
                 <span>♧</span> Mascotas
             </a>
+
+            <a href="/paginas/reportes.html" class="enlace-menu">
+                <span>▣</span> Reportes
+            </a>
+
+            <a href="/paginas/actividades.html" class="enlace-menu">
+                <span>▦</span> Actividades
+            </a>
+
             <a href="/paginas/usuarios.html" class="enlace-menu">
                 <span>♙</span> Usuarios
             </a>
+
+            <a href="/paginas/perfil.html" class="enlace-menu">
+                <span>♙</span> Mi perfil
+            </a>
+
         </nav>
 
         <div class="lateral-inferior">
@@ -63,13 +84,18 @@
                 <h1>Panel principal</h1>
             </div>
 
-            <div class="perfil">
+            <a href="/paginas/perfil.html"
+               class="perfil enlace-perfil"
+               title="Ver mi perfil">
+
                 <div class="avatar">CC</div>
+
                 <div class="perfil-info">
-                    <strong>Mi comunidad</strong>
-                    <span>Panel de bienvenida</span>
+                    <strong>Mi cuenta</strong>
+                    <span>Ver mi perfil</span>
                 </div>
-            </div>
+
+            </a>
         </header>
 
         <section class="contenido-inicio">
@@ -93,37 +119,67 @@
                 </div>
             </div>
 
-            <section class="estadisticas">
 
-                <article class="estadistica">
+            <section class="estadisticas" aria-label="Resumen general">
+
+                <!-- DONACIONES -->
+                <a href="/paginas/donaciones.html"
+                   class="estadistica estadistica-enlace"
+                   aria-label="Ver módulo de donaciones">
+
                     <div class="estadistica-icono verde">♡</div>
                     <p>Donaciones</p>
-                    <strong>--</strong>
-                    <span>Datos pendientes de conexión</span>
-                </article>
+                    <strong id="totalDonaciones" aria-live="polite">--</strong>
+                    <span id="estadoDonaciones" role="status">
+                        Cargando datos...
+                    </span>
 
-                <article class="estadistica">
+                </a>
+
+                <!-- SOLICITUDES -->
+                <a href="/paginas/solicitudes.html"
+                   class="estadistica estadistica-enlace"
+                   aria-label="Ver módulo de solicitudes">
+
                     <div class="estadistica-icono azul">▤</div>
                     <p>Solicitudes</p>
-                    <strong>--</strong>
-                    <span>Datos pendientes de conexión</span>
-                </article>
+                    <strong id="totalSolicitudes" aria-live="polite">--</strong>
+                    <span id="estadoSolicitudes" role="status">
+                        Cargando datos...
+                    </span>
 
-                <article class="estadistica">
+                </a>
+
+                <!-- REPORTES DE MASCOTAS -->
+                <a href="/paginas/mascotas.html"
+                   class="estadistica estadistica-enlace"
+                   aria-label="Ver módulo de mascotas">
+
                     <div class="estadistica-icono naranja">♧</div>
                     <p>Reportes de mascotas</p>
-                    <strong>--</strong>
-                    <span>Datos pendientes de conexión</span>
-                </article>
+                    <strong id="totalMascotas" aria-live="polite">--</strong>
+                    <span id="estadoMascotas" role="status">
+                        Cargando datos...
+                    </span>
 
-                <article class="estadistica">
+                </a>
+
+                <!-- USUARIOS -->
+                <a href="/paginas/usuarios.html"
+                   class="estadistica estadistica-enlace"
+                   aria-label="Ver módulo de usuarios">
+
                     <div class="estadistica-icono morado">♙</div>
                     <p>Usuarios</p>
-                    <strong>--</strong>
-                    <span>Datos pendientes de conexión</span>
-                </article>
+                    <strong id="totalUsuarios" aria-live="polite">--</strong>
+                    <span id="estadoUsuarios" role="status">
+                        Cargando datos...
+                    </span>
+
+                </a>
 
             </section>
+
 
             <div class="encabezado-seccion accesos-titulo">
                 <div>
@@ -170,6 +226,7 @@
 
         </section>
     </main>
+    <script src="/js/inicio.js"></script>
     <script src="/js/sesion.js"></script>
 </body>
 </html>

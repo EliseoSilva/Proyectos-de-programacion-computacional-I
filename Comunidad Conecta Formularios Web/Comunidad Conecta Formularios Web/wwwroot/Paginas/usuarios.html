@@ -1,5 +1,3 @@
-﻿// todo el código
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -27,6 +25,7 @@
         <p class="menu-titulo">MENÚ PRINCIPAL</p>
 
         <nav class="navegacion">
+
             <a href="/paginas/inicio.html" class="enlace-menu">
                 <span>⌂</span> Inicio
             </a>
@@ -39,13 +38,30 @@
                 <span>▤</span> Solicitudes
             </a>
 
+            <a href="/paginas/ofrecer-ayuda.html" class="enlace-menu">
+                <span>✚</span> Ofrecer ayuda
+            </a>
+
             <a href="/paginas/mascotas.html" class="enlace-menu">
                 <span>♧</span> Mascotas
+            </a>
+
+            <a href="/paginas/reportes.html" class="enlace-menu">
+                <span>▣</span> Reportes
+            </a>
+
+            <a href="/paginas/actividades.html" class="enlace-menu">
+                <span>▦</span> Actividades
             </a>
 
             <a href="/paginas/usuarios.html" class="enlace-menu activo">
                 <span>♙</span> Usuarios
             </a>
+
+            <a href="/paginas/perfil.html" class="enlace-menu">
+                <span>♙</span> Mi perfil
+            </a>
+
         </nav>
 
         <div class="lateral-inferior">
@@ -54,7 +70,7 @@
                 <p>Estamos aquí para apoyarte.</p>
             </div>
 
-            <a href="/" class="enlace-menu enlace-salir">
+            <a href="/" class="enlace-menu enlace-salir" id="btnCerrarSesion">
                 <span>↪</span> Cerrar sesión
             </a>
         </div>
@@ -70,14 +86,18 @@
                 <h1>Gestión de usuarios</h1>
             </div>
 
-            <div class="perfil">
+            <a href="/paginas/perfil.html"
+               class="perfil enlace-perfil"
+               title="Ver mi perfil">
+
                 <div class="avatar">CC</div>
 
                 <div class="perfil-info">
-                    <strong>Mi comunidad</strong>
-                    <span>Administración de usuarios</span>
+                    <strong>Mi cuenta</strong>
+                    <span>Ver mi perfil</span>
                 </div>
-            </div>
+
+            </a>
         </header>
 
         <!-- PRESENTACIÓN DEL MÓDULO -->
@@ -106,21 +126,15 @@
             </article>
 
             <article class="resumen-card">
-                <span>Usuarios activos</span>
-                <strong id="usuariosActivos">0</strong>
-                <p>Cuentas habilitadas</p>
+                <span>Ciudadanos</span>
+                <strong id="totalCiudadanos">0</strong>
+                <p>Cuentas ciudadanas</p>
             </article>
 
             <article class="resumen-card">
                 <span>Administradores</span>
                 <strong id="totalAdministradores">0</strong>
                 <p>Con acceso administrativo</p>
-            </article>
-
-            <article class="resumen-card">
-                <span>Usuarios inactivos</span>
-                <strong id="usuariosInactivos">0</strong>
-                <p>Cuentas deshabilitadas</p>
             </article>
 
         </section>
@@ -135,6 +149,7 @@
 
             <!-- BUSCADOR Y FILTROS -->
             <div class="filtros-tabla">
+
                 <input type="search"
                        id="buscarUsuario"
                        placeholder="Buscar por nombre, correo o teléfono..."
@@ -143,15 +158,9 @@
                 <select id="filtroRol" aria-label="Filtrar por rol">
                     <option value="">Todos los roles</option>
                     <option value="Administrador">Administrador</option>
-                    <option value="Usuario">Usuario</option>
-                    <option value="Voluntario">Voluntario</option>
+                    <option value="Ciudadano">Ciudadano</option>
                 </select>
 
-                <select id="filtroEstado" aria-label="Filtrar por estado">
-                    <option value="">Todos los estados</option>
-                    <option value="Activo">Activo</option>
-                    <option value="Inactivo">Inactivo</option>
-                </select>
             </div>
 
             <div class="tabla-scroll">
@@ -162,7 +171,6 @@
                             <th>Correo electrónico</th>
                             <th>Teléfono</th>
                             <th>Rol</th>
-                            <th>Estado</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
@@ -210,25 +218,38 @@
 
                     <div class="campo">
                         <label for="nombreUsuario">Nombres</label>
-                        <input type="text" id="nombreUsuario" maxlength="100"
+                        <input type="text" id="nombreUsuario" maxlength="50"
                                placeholder="Ej. Ana María" required>
                     </div>
 
                     <div class="campo">
                         <label for="apellidoUsuario">Apellidos</label>
-                        <input type="text" id="apellidoUsuario" maxlength="100"
+                        <input type="text" id="apellidoUsuario" maxlength="50"
                                placeholder="Ej. López Hernández" required>
                     </div>
 
                     <div class="campo">
                         <label for="correoUsuario">Correo electrónico</label>
-                        <input type="email" id="correoUsuario" maxlength="120"
+                        <input type="email" id="correoUsuario" maxlength="100"
                                placeholder="usuario@correo.com" required>
+                    </div>
+
+                    <div class="campo" id="campoContrasenaUsuario">
+                        <label for="contrasenaUsuario">Contraseña</label>
+
+                        <input type="password"
+                               id="contrasenaUsuario"
+                               minlength="8"
+                               maxlength="72"
+                               autocomplete="new-password"
+                               placeholder="Contraseña del usuario">
+
+                        <small>Obligatoria al crear una cuenta nueva.</small>
                     </div>
 
                     <div class="campo">
                         <label for="telefonoUsuario">Teléfono</label>
-                        <input type="tel" id="telefonoUsuario" maxlength="20"
+                        <input type="tel" id="telefonoUsuario" maxlength="15"
                                placeholder="Ej. 7000-0000">
                     </div>
 
@@ -240,7 +261,7 @@
 
                     <div class="campo">
                         <label for="direccionUsuario">Dirección</label>
-                        <input type="text" id="direccionUsuario" maxlength="200"
+                        <input type="text" id="direccionUsuario" maxlength="150"
                                placeholder="Dirección del usuario">
                     </div>
 
@@ -248,8 +269,6 @@
                         <label for="rolUsuario">Rol</label>
                         <select id="rolUsuario" required>
                             <option value="Ciudadano">Ciudadano</option>
-                            <option value="Usuario">Usuario</option>
-                            <option value="Voluntario">Voluntario</option>
                             <option value="Administrador">Administrador</option>
                         </select>
                     </div>
@@ -316,7 +335,42 @@
 
         </div>
     </div>
+    <!-- Modal de avisos de usuarios -->
+    <div class="modal"
+         id="modalAvisoUsuario"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="tituloAvisoUsuario"
+         aria-hidden="true">
 
+        <div class="modal-contenido modal-aviso-contenido">
+
+            <div class="modal-cabecera">
+                <div>
+                    <h2 id="tituloAvisoUsuario">Aviso</h2>
+                    <p>Información de la operación.</p>
+                </div>
+
+                <button type="button"
+                        id="btnCerrarAvisoUsuario"
+                        aria-label="Cerrar">
+                    ×
+                </button>
+            </div>
+
+            <p id="mensajeAvisoUsuario"></p>
+
+            <div class="modal-acciones">
+                <button type="button"
+                        class="btn-principal"
+                        id="btnAceptarAvisoUsuario">
+                    Aceptar
+                </button>
+            </div>
+
+        </div>
+    </div>
     <script src="/js/usuarios.js"></script>
+    <script src="/js/sesion.js"></script>
 </body>
 </html>

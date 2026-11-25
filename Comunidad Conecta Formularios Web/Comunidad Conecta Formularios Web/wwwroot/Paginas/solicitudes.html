@@ -1,4 +1,3 @@
-﻿
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -11,9 +10,12 @@
     <link rel="stylesheet" href="/css/modulos.css">
     <link rel="stylesheet" href="/css/solicitudes.css">
 </head>
+
 <body class="pagina-inicio">
 
+    <!-- BARRA LATERAL -->
     <aside class="barra-lateral">
+
         <a href="/paginas/inicio.html" class="marca">
             <span class="marca-icono">CC</span>
             <span class="marca-texto">
@@ -25,110 +27,179 @@
         <p class="menu-titulo">MENÚ PRINCIPAL</p>
 
         <nav class="navegacion">
+
             <a href="/paginas/inicio.html" class="enlace-menu">
                 <span>⌂</span> Inicio
             </a>
+
             <a href="/paginas/donaciones.html" class="enlace-menu">
                 <span>♡</span> Donaciones
             </a>
+
             <a href="/paginas/solicitudes.html" class="enlace-menu activo">
                 <span>▤</span> Solicitudes
             </a>
+
+            <a href="/paginas/ofrecer-ayuda.html" class="enlace-menu">
+                <span>✚</span> Ofrecer ayuda
+            </a>
+
             <a href="/paginas/mascotas.html" class="enlace-menu">
                 <span>♧</span> Mascotas
             </a>
+
+            <a href="/paginas/reportes.html" class="enlace-menu">
+                <span>▣</span> Reportes
+            </a>
+
+            <a href="/paginas/actividades.html" class="enlace-menu">
+                <span>▦</span> Actividades
+            </a>
+
             <a href="/paginas/usuarios.html" class="enlace-menu">
                 <span>♙</span> Usuarios
             </a>
+
+            <a href="/paginas/perfil.html" class="enlace-menu">
+                <span>♙</span> Mi perfil
+            </a>
+
         </nav>
 
         <div class="lateral-inferior">
+
             <div class="ayuda-card">
                 <strong>¿Necesitas ayuda?</strong>
                 <p>Estamos aquí para apoyarte.</p>
             </div>
-            <a href="/" class="enlace-menu enlace-salir">
+
+            <a href="/" class="enlace-menu enlace-salir" id="btnCerrarSesion">
                 <span>↪</span> Cerrar sesión
             </a>
+
         </div>
+
     </aside>
 
+    <!-- CONTENIDO PRINCIPAL -->
     <main class="zona-principal">
+
+        <!-- ENCABEZADO -->
         <header class="barra-superior">
+
             <div>
                 <p class="miga">COMUNIDAD / GESTIÓN</p>
                 <h1>Solicitudes de ayuda</h1>
             </div>
 
-            <div class="perfil">
+            <a href="/paginas/perfil.html"
+               class="perfil enlace-perfil"
+               title="Ver mi perfil">
+
                 <div class="avatar">CC</div>
+
                 <div class="perfil-info">
-                    <strong>Mi comunidad</strong>
-                    <span>Gestión de solicitudes</span>
+                    <strong>Mi cuenta</strong>
+                    <span>Ver mi perfil</span>
                 </div>
-            </div>
+
+            </a>
+
         </header>
 
         <section class="contenido-inicio">
 
+            <!-- INTRODUCCIÓN -->
             <div class="modulo-intro">
+
                 <div>
                     <h2>Administración de solicitudes</h2>
-                    <p>Organiza las necesidades y da seguimiento a cada solicitud.</p>
+                    <p>
+                        Organiza las necesidades y da seguimiento
+                        a cada solicitud.
+                    </p>
                 </div>
 
-                <button class="btn-crear" id="btnNuevaSolicitud">
+                <button type="button"
+                        class="btn-crear"
+                        id="btnNuevaSolicitud">
+
                     <span>+</span> Nueva solicitud
+
                 </button>
+
             </div>
 
+            <!-- RESUMEN -->
             <section class="resumen-donaciones">
+
                 <article class="resumen-card">
                     <span>Total de solicitudes</span>
                     <strong id="totalSolicitudes">0</strong>
                 </article>
+
                 <article class="resumen-card">
                     <span>Pendientes</span>
                     <strong id="totalPendientes">0</strong>
                 </article>
+
                 <article class="resumen-card">
-                    <span>Atendidas</span>
+                    <span>Resueltas</span>
                     <strong id="totalAtendidas">0</strong>
                 </article>
+
             </section>
 
+            <!-- LISTADO DE SOLICITUDES -->
             <section class="tabla-contenedor">
+
                 <div class="tabla-cabecera">
                     <h3>Listado de solicitudes</h3>
-                    <p>Busca, filtra y administra las solicitudes comunitarias.</p>
+                    <p>
+                        Busca, filtra y administra las solicitudes comunitarias.
+                    </p>
                 </div>
 
+                <!-- BUSCADOR Y FILTROS -->
                 <div class="filtros">
+
                     <div class="busqueda">
                         <span aria-hidden="true">⌕</span>
-                        <input type="search" id="buscarSolicitud"
+
+                        <input type="search"
+                               id="buscarSolicitud"
                                placeholder="Buscar por título, solicitante o categoría..."
                                aria-label="Buscar solicitudes">
                     </div>
 
-                    <select id="filtroEstado" aria-label="Filtrar por estado">
+                    <select id="filtroEstado"
+                            aria-label="Filtrar por estado">
+
                         <option value="">Todos los estados</option>
+                        <option value="Activa">Activa</option>
                         <option value="Pendiente">Pendiente</option>
-                        <option value="En revisión">En revisión</option>
-                        <option value="Atendida">Atendida</option>
-                        <option value="Rechazada">Rechazada</option>
+                        <option value="En proceso">En proceso</option>
+                        <option value="Resuelta">Resuelta</option>
+
                     </select>
 
-                    <select id="filtroPrioridad" aria-label="Filtrar por prioridad">
+                    <select id="filtroPrioridad"
+                            aria-label="Filtrar por prioridad">
+
                         <option value="">Todas las prioridades</option>
                         <option value="Alta">Alta</option>
                         <option value="Media">Media</option>
                         <option value="Baja">Baja</option>
+
                     </select>
+
                 </div>
 
+                <!-- TABLA -->
                 <div class="tabla-scroll">
+
                     <table>
+
                         <thead>
                             <tr>
                                 <th>Solicitud</th>
@@ -140,65 +211,102 @@
                                 <th>Acciones</th>
                             </tr>
                         </thead>
-                        <tbody id="tablaSolicitudes"></tbody>
+
+                        <tbody id="tablaSolicitudes">
+                        </tbody>
+
                     </table>
+
                 </div>
 
+                <!-- PIE DE TABLA -->
                 <div class="tabla-pie">
-                    <span id="textoResultados">Mostrando 0 registros</span>
+
+                    <span id="textoResultados">
+                        Mostrando 0 registros
+                    </span>
+
                     <button type="button" id="btnLimpiarFiltros">
                         Limpiar filtros
                     </button>
+
                 </div>
+
             </section>
 
             <footer class="pie-inicio">
                 Comunidad Conecta © 2026 · Unidos para ayudar
             </footer>
+
         </section>
+
     </main>
 
+    <!-- MODAL CREAR / EDITAR SOLICITUD -->
     <dialog id="modalSolicitud" class="modal">
+
         <form id="formSolicitud">
+
+            <!-- ENCABEZADO DEL MODAL -->
             <div class="modal-cabecera">
+
                 <div>
                     <p class="miga">GESTIÓN DE REGISTROS</p>
                     <h2 id="tituloModal">Nueva solicitud</h2>
                 </div>
-                <button type="button" class="btn-cerrar"
-                        id="btnCerrar" aria-label="Cerrar">
+
+                <button type="button"
+                        class="btn-cerrar"
+                        id="btnCerrar"
+                        aria-label="Cerrar">
+
                     ×
+
                 </button>
+
             </div>
 
             <input type="hidden" id="solicitudId">
 
+            <!-- CAMPOS DEL FORMULARIO -->
             <div class="form-grid">
+
                 <div class="campo">
                     <label for="tituloSolicitud">Título</label>
-                    <input id="tituloSolicitud" maxlength="120" required>
+
+                    <input type="text"
+                           id="tituloSolicitud"
+                           maxlength="100"
+                           required>
                 </div>
 
                 <div class="campo">
                     <label for="solicitante">Solicitante</label>
-                    <input id="solicitante" maxlength="100" required>
+
+                    <select id="solicitante" required>
+                        <option value="">Selecciona un usuario</option>
+                    </select>
                 </div>
 
                 <div class="campo">
                     <label for="categoriaSolicitud">Categoría</label>
+
                     <select id="categoriaSolicitud" required>
                         <option value="">Selecciona una categoría</option>
-                        <option>Alimentos</option>
-                        <option>Salud</option>
-                        <option>Educación</option>
-                        <option>Vivienda</option>
-                        <option>Ropa</option>
-                        <option>Otros</option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label for="ubicacionSolicitud">Ubicación</label>
+
+                    <select id="ubicacionSolicitud" required>
+                        <option value="">Selecciona una ubicación</option>
                     </select>
                 </div>
 
                 <div class="campo">
                     <label for="prioridadSolicitud">Prioridad</label>
+
                     <select id="prioridadSolicitud" required>
                         <option value="Media">Media</option>
                         <option value="Alta">Alta</option>
@@ -208,54 +316,91 @@
 
                 <div class="campo">
                     <label for="fechaSolicitud">Fecha</label>
-                    <input type="date" id="fechaSolicitud" required>
+
+                    <input type="date"
+                           id="fechaSolicitud"
+                           required>
                 </div>
 
                 <div class="campo">
                     <label for="estadoSolicitud">Estado</label>
+
                     <select id="estadoSolicitud" required>
-                        <option>Pendiente</option>
-                        <option>En revisión</option>
-                        <option>Atendida</option>
-                        <option>Rechazada</option>
+                        <option value="Pendiente">Pendiente</option>
+                        <option value="Activa">Activa</option>
+                        <option value="En proceso">En proceso</option>
+                        <option value="Resuelta">Resuelta</option>
                     </select>
                 </div>
 
                 <div class="campo campo-completo">
-                    <label for="descripcionSolicitud">Descripción de la necesidad</label>
-                    <textarea id="descripcionSolicitud" rows="4"
-                              maxlength="1000" required></textarea>
+                    <label for="descripcionSolicitud">
+                        Descripción de la necesidad
+                    </label>
+
+                    <textarea id="descripcionSolicitud"
+                              rows="4"
+                              maxlength="500"
+                              required></textarea>
                 </div>
+
             </div>
 
-            <p id="mensajeSolicitud" class="mensaje" role="status"></p>
+            <!-- MENSAJES -->
+            <p id="mensajeSolicitud"
+               class="mensaje"
+               role="status"></p>
 
+            <!-- BOTONES -->
             <div class="modal-acciones">
-                <button type="button" class="btn-cancelar"
+
+                <button type="button"
+                        class="btn-cancelar"
                         id="btnCancelar">
+
                     Cancelar
+
                 </button>
+
                 <button type="submit" class="btn-crear">
                     Guardar solicitud
                 </button>
+
             </div>
+
         </form>
+
     </dialog>
 
+    <!-- MODAL DE DETALLES -->
     <dialog id="modalDetalles" class="modal">
+
         <div class="modal-cabecera">
+
             <div>
                 <p class="miga">DETALLES DEL REGISTRO</p>
                 <h2 id="detalleTitulo">Solicitud</h2>
             </div>
-            <button type="button" class="btn-cerrar"
-                    id="btnCerrarDetalle" aria-label="Cerrar">
+
+            <button type="button"
+                    class="btn-cerrar"
+                    id="btnCerrarDetalle"
+                    aria-label="Cerrar">
+
                 ×
+
             </button>
+
         </div>
-        <div id="contenidoDetalles" class="detalles-contenido"></div>
+
+        <div id="contenidoDetalles"
+             class="detalles-contenido"></div>
+
     </dialog>
 
+    <!-- JAVASCRIPT -->
     <script src="/js/solicitudes.js"></script>
+
+    <script src="/js/sesion.js"></script>
 </body>
 </html>

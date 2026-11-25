@@ -424,3 +424,22 @@
         padding: 20px;
     }
 }
+/* EFECTO HOVER EN TARJETAS DE RESUMEN */
+
+.resumen-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+    .resumen-card:hover {
+        transform: translateY(-4px);
+        border-color: #7da5d1;
+        box-shadow: 0 10px 24px rgba(23, 45, 80, 0.12);
+    }
+
+/* MODO OSCURO */
+
+html[data-theme="dark"] .resumen-card:hover {
+    background: #1d3049;
+    border-color: #58779d;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}

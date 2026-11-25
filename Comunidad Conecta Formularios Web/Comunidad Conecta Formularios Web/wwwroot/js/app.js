@@ -1,5 +1,4 @@
-﻿
-const formulario = document.getElementById("formLogin");
+﻿const formulario = document.getElementById("formLogin");
 const campoContrasena = document.getElementById("contrasena");
 const btnMostrar = document.getElementById("btnMostrar");
 const mensaje = document.getElementById("mensaje");
@@ -45,10 +44,28 @@ formulario.addEventListener("submit", async (evento) => {
             );
         }
 
+        // Obtener el rol devuelto por AuthController.
+        const rol = resultado.usuario?.rol;
+
+        // Determinar el panel correspondiente.
+        const destinos = {
+            Administrador: "/paginas/inicio.html",
+            Ciudadano: "/paginas/inicio-ciudadano.html"
+        };
+
+        const destino = destinos[rol];
+
+        if (!destino) {
+            throw new Error(
+                "Tu cuenta no tiene un rol válido para acceder al sistema."
+            );
+        }
+
         mensaje.style.color = "#218838";
         mensaje.textContent = "¡Inicio de sesión correcto!";
 
-        window.location.href = "/paginas/inicio.html";
+        // Redirigir según el rol.
+        window.location.replace(destino);
 
     } catch (error) {
         mensaje.style.color = "#c0392b";

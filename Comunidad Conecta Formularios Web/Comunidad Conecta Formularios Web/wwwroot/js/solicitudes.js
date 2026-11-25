@@ -1,78 +1,135 @@
 ﻿
+"use strict";
+
+// ============================================
+// ELEMENTOS DEL DOCUMENTO
+// ============================================
+
 const tabla = document.getElementById("tablaSolicitudes");
 const buscar = document.getElementById("buscarSolicitud");
+
 const filtroEstado = document.getElementById("filtroEstado");
 const filtroPrioridad = document.getElementById("filtroPrioridad");
+
 const modal = document.getElementById("modalSolicitud");
 const modalDetalles = document.getElementById("modalDetalles");
 const formulario = document.getElementById("formSolicitud");
 
-let siguienteId = 4;
+const mensajeFormulario = document.getElementById("mensajeSolicitud");
 
-let solicitudes = [
-    {
-        id: 1,
-        titulo: "Apoyo con alimentos",
-        solicitante: "Laura Hernández",
-        categoria: "Alimentos",
-        prioridad: "Alta",
-        fecha: "2026-10-21",
-        estado: "Pendiente",
-        descripcion: "Apoyo con productos básicos para su familia."
-    },
-    {
-        id: 2,
-        titulo: "Material escolar",
-        solicitante: "José Martínez",
-        categoria: "Educación",
-        prioridad: "Media",
-        fecha: "2026-10-20",
-        estado: "En revisión",
-        descripcion: "Solicitud de cuadernos y útiles escolares."
-    },
-    {
-        id: 3,
-        titulo: "Apoyo con ropa",
-        solicitante: "Ana López",
-        categoria: "Ropa",
-        prioridad: "Baja",
-        fecha: "2026-10-18",
-        estado: "Atendida",
-        descripcion: "Solicitud de ropa en buen estado."
-    }
-];
+const selectUsuario = document.getElementById("solicitante");
+const selectCategoria = document.getElementById("categoriaSolicitud");
+const selectUbicacion = document.getElementById("ubicacionSolicitud");
 
-const obtenerFechaLocal = () => {
-    const fecha = new Date();
-    return new Date(fecha.getTime() -
-        fecha.getTimezoneOffset() * 60000)
-        .toISOString().slice(0, 10);
+const selectPrioridad = document.getElementById("prioridadSolicitud");
+const selectEstado = document.getElementById("estadoSolicitud");
+
+const API = "/api/solicitudes";
+
+let solicitudes = [];
+
+let catalogos = {
+    usuarios: [],
+    categorias: [],
+    ubicaciones: []
 };
 
+// ============================================
+// COMUNICACIÓN CON LA API
+// ============================================
+
+async function solicitarAPI(url, opciones = {}) {
+
+    const configuracion = {
+        ...opciones,
+        credentials: "same-origin",
+        headers: {
+            Accept: "application/json",
+            ...(opciones.body
+                ? { "Content-Type": "application/json" }
+                : {}),
+            ...opciones.headers
+        }
+    };
+
+    const respuesta = await fetch(url, configuracion);
+
+    const contenido = await respuesta.text();
+
+    let datos = null;
+
+    if (contenido) {
+        try {
+            datos = JSON.parse(contenido);
+        } catch {
+            datos = { mensaje: contenido };
+        }
+    }
+
+    if (!respuesta.ok) {
+        const mensaje =
+            datos?.mensaje ||
+            datos?.title ||
+            `Error HTTP ${respuesta.status}`;
+
+        throw new Error(mensaje);
+    }
+
+    return datos;
+}
+
+// ============================================
+// FUNCIONES AUXILIARES
+// ============================================
+
 function escapar(texto) {
-    return String(texto).replace(/[&<>"']/g, c => ({
+    return String(texto ?? "").replace(/[&<>"']/g, caracter => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
         '"': "&quot;",
         "'": "&#39;"
-    })[c]);
+    })[caracter]);
+}
+
+function obtenerFechaLocal() {
+
+    const fecha = new Date();
+
+    return new Date(
+        fecha.getTime() -
+        fecha.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 10);
+}
+
+function fechaParaInput(fecha) {
+
+    if (!fecha) return "";
+
+    return String(fecha).slice(0, 10);
 }
 
 function formatoFecha(fecha) {
-    if (!fecha) return "Sin fecha";
-    const [a, m, d] = fecha.split("-");
-    return `${d}/${m}/${a}`;
+
+    const valor = fechaParaInput(fecha);
+
+    if (!valor) return "Sin fecha";
+
+    const [anio, mes, dia] = valor.split("-");
+
+    return `${dia}/${mes}/${anio}`;
 }
 
-function claseEstado(estado) {
-    if (estado === "Atendida") return "estado-disponible";
-    if (estado === "Rechazada") return "estado-entregada";
-    if (estado === "En revisión") return "estado-proceso";
-    return "estado-proceso";
+function mostrarMensaje(texto, esError = true) {
+
+    mensajeFormulario.style.color =
+        esError ? "#c0392b" : "#25834f";
+
+    mensajeFormulario.textContent = texto;
 }
 
 function clasePrioridad(prioridad) {
+
     return {
         Alta: "prioridad-alta",
         Media: "prioridad-media",
@@ -80,7 +137,93 @@ function clasePrioridad(prioridad) {
     }[prioridad] || "prioridad-media";
 }
 
+function claseEstado(estado) {
+
+    return {
+        Activa: "estado-proceso",
+        Pendiente: "estado-proceso",
+        "En proceso": "estado-entregada",
+        Resuelta: "estado-disponible"
+    }[estado] || "estado-proceso";
+}
+
+// ============================================
+// CARGAR CATÁLOGOS DESDE SQL SERVER
+// ============================================
+
+function llenarSelector(selector, elementos, obtenerId, obtenerTexto, textoInicial) {
+
+    selector.replaceChildren();
+
+    const opcionInicial = document.createElement("option");
+
+    opcionInicial.value = "";
+    opcionInicial.textContent = textoInicial;
+
+    selector.appendChild(opcionInicial);
+
+    elementos.forEach(elemento => {
+
+        const opcion = document.createElement("option");
+
+        opcion.value = obtenerId(elemento);
+        opcion.textContent = obtenerTexto(elemento);
+
+        selector.appendChild(opcion);
+    });
+}
+
+function renderizarCatalogos() {
+
+    llenarSelector(
+        selectUsuario,
+        catalogos.usuarios,
+        u => u.idUsuario,
+        u => `${u.nombreCompleto} (${u.correo})`,
+        "Selecciona un usuario"
+    );
+
+    llenarSelector(
+        selectCategoria,
+        catalogos.categorias,
+        c => c.idCategoria,
+        c => c.nombre,
+        "Selecciona una categoría"
+    );
+
+    llenarSelector(
+        selectUbicacion,
+        catalogos.ubicaciones,
+        u => u.idUbicacion,
+        u => u.nombre,
+        "Selecciona una ubicación"
+    );
+}
+
+async function cargarCatalogos() {
+
+    catalogos = await solicitarAPI(`${API}/catalogos`);
+
+    renderizarCatalogos();
+}
+
+// ============================================
+// CONSULTAR SOLICITUDES
+// ============================================
+
+async function cargarSolicitudes() {
+
+    solicitudes = await solicitarAPI(API);
+
+    renderizarSolicitudes();
+}
+
+// ============================================
+// ESTADÍSTICAS
+// ============================================
+
 function actualizarResumen() {
+
     document.getElementById("totalSolicitudes").textContent =
         solicitudes.length;
 
@@ -88,72 +231,129 @@ function actualizarResumen() {
         solicitudes.filter(s => s.estado === "Pendiente").length;
 
     document.getElementById("totalAtendidas").textContent =
-        solicitudes.filter(s => s.estado === "Atendida").length;
+        solicitudes.filter(s => s.estado === "Resuelta").length;
 }
 
+// ============================================
+// RENDERIZAR TABLA
+// ============================================
+
 function renderizarSolicitudes() {
+
     const termino = buscar.value.trim().toLocaleLowerCase("es");
 
     const resultados = solicitudes.filter(s => {
+
         const coincideTexto = [
-            s.titulo, s.solicitante, s.categoria
+            s.titulo,
+            s.solicitante,
+            s.categoria,
+            s.ubicacion,
+            s.idSolicitud
         ].some(valor =>
-            valor.toLocaleLowerCase("es").includes(termino)
+            String(valor ?? "")
+                .toLocaleLowerCase("es")
+                .includes(termino)
         );
 
         const coincideEstado =
-            !filtroEstado.value || s.estado === filtroEstado.value;
+            !filtroEstado.value ||
+            s.estado === filtroEstado.value;
 
         const coincidePrioridad =
             !filtroPrioridad.value ||
             s.prioridad === filtroPrioridad.value;
 
-        return coincideTexto && coincideEstado && coincidePrioridad;
+        return coincideTexto &&
+            coincideEstado &&
+            coincidePrioridad;
     });
 
-    tabla.innerHTML = resultados.length
-        ? resultados.map(s => `
+    if (resultados.length === 0) {
+
+        tabla.innerHTML = `
+            <tr>
+                <td colspan="7" class="sin-resultados">
+                    No se encontraron solicitudes.
+                </td>
+            </tr>
+        `;
+
+    } else {
+
+        tabla.innerHTML = resultados.map(s => `
+
             <tr>
                 <td>
                     <div class="nombre-registro">
+
                         <div class="registro-icono">▤</div>
+
                         <div>
                             <strong>${escapar(s.titulo)}</strong>
-                            <small>ID: ${s.id}</small>
+                            <small>ID: ${s.idSolicitud}</small>
                         </div>
+
                     </div>
                 </td>
+
                 <td>${escapar(s.solicitante)}</td>
+
                 <td>${escapar(s.categoria)}</td>
+
                 <td>
                     <span class="prioridad ${clasePrioridad(s.prioridad)}">
                         ${escapar(s.prioridad)}
                     </span>
                 </td>
-                <td>${formatoFecha(s.fecha)}</td>
+
+                <td>${formatoFecha(s.fechaPublicacion)}</td>
+
                 <td>
                     <span class="estado ${claseEstado(s.estado)}">
                         ${escapar(s.estado)}
                     </span>
                 </td>
+
                 <td>
                     <div class="acciones">
-                        <button class="btn-accion" data-accion="ver"
-                            data-id="${s.id}" title="Ver detalles"
-                            aria-label="Ver detalles">◉</button>
-                        <button class="btn-accion" data-accion="editar"
-                            data-id="${s.id}" title="Editar"
-                            aria-label="Editar">✎</button>
-                        <button class="btn-accion eliminar"
-                            data-accion="eliminar" data-id="${s.id}"
-                            title="Eliminar" aria-label="Eliminar">×</button>
+
+                        <button
+                            type="button"
+                            class="btn-accion"
+                            data-accion="ver"
+                            data-id="${s.idSolicitud}"
+                            title="Ver detalles"
+                            aria-label="Ver detalles">
+                            ◉
+                        </button>
+
+                        <button
+                            type="button"
+                            class="btn-accion"
+                            data-accion="editar"
+                            data-id="${s.idSolicitud}"
+                            title="Editar"
+                            aria-label="Editar">
+                            ✎
+                        </button>
+
+                        <button
+                            type="button"
+                            class="btn-accion eliminar"
+                            data-accion="eliminar"
+                            data-id="${s.idSolicitud}"
+                            title="Eliminar"
+                            aria-label="Eliminar">
+                            ×
+                        </button>
+
                     </div>
                 </td>
             </tr>
-        `).join("")
-        : `<tr><td colspan="7" class="sin-resultados">
-            No se encontraron solicitudes.
-           </td></tr>`;
+
+        `).join("");
+    }
 
     document.getElementById("textoResultados").textContent =
         `Mostrando ${resultados.length} de ${solicitudes.length} registros`;
@@ -161,46 +361,98 @@ function renderizarSolicitudes() {
     actualizarResumen();
 }
 
+// ============================================
+// FORMULARIO: NUEVA SOLICITUD
+// ============================================
+
 function limpiarFormulario() {
+
     formulario.reset();
+
     document.getElementById("solicitudId").value = "";
-    document.getElementById("fechaSolicitud").value = obtenerFechaLocal();
-    document.getElementById("tituloModal").textContent = "Nueva solicitud";
-    document.getElementById("mensajeSolicitud").textContent = "";
+
+    document.getElementById("tituloModal").textContent =
+        "Nueva solicitud";
+
+    document.getElementById("fechaSolicitud").value =
+        obtenerFechaLocal();
+
+    selectEstado.value = "Pendiente";
+
+    mostrarMensaje("", false);
 }
 
+// ============================================
+// FORMULARIO: EDITAR SOLICITUD
+// ============================================
+
 function editarSolicitud(id) {
-    const s = solicitudes.find(item => item.id === id);
-    if (!s) return;
+
+    const solicitud = solicitudes.find(
+        s => s.idSolicitud === id
+    );
+
+    if (!solicitud) return;
 
     limpiarFormulario();
 
-    document.getElementById("tituloModal").textContent = "Editar solicitud";
-    document.getElementById("solicitudId").value = s.id;
-    document.getElementById("tituloSolicitud").value = s.titulo;
-    document.getElementById("solicitante").value = s.solicitante;
-    document.getElementById("categoriaSolicitud").value = s.categoria;
-    document.getElementById("prioridadSolicitud").value = s.prioridad;
-    document.getElementById("fechaSolicitud").value = s.fecha;
-    document.getElementById("estadoSolicitud").value = s.estado;
-    document.getElementById("descripcionSolicitud").value = s.descripcion;
+    document.getElementById("tituloModal").textContent =
+        "Editar solicitud";
+
+    document.getElementById("solicitudId").value =
+        solicitud.idSolicitud;
+
+    document.getElementById("tituloSolicitud").value =
+        solicitud.titulo;
+
+    selectUsuario.value =
+        solicitud.idUsuario ?? "";
+
+    selectCategoria.value =
+        solicitud.idCategoria ?? "";
+
+    selectUbicacion.value =
+        solicitud.idUbicacion ?? "";
+
+    selectPrioridad.value =
+        solicitud.prioridad ?? "Media";
+
+    selectEstado.value =
+        solicitud.estado ?? "Pendiente";
+
+    document.getElementById("fechaSolicitud").value =
+        fechaParaInput(solicitud.fechaPublicacion);
+
+    document.getElementById("descripcionSolicitud").value =
+        solicitud.descripcion;
 
     modal.showModal();
 }
 
-function verDetalles(id) {
-    const s = solicitudes.find(item => item.id === id);
-    if (!s) return;
+// ============================================
+// CONSULTAR DETALLES
+// ============================================
 
-    document.getElementById("detalleTitulo").textContent = s.titulo;
+function verDetalles(id) {
+
+    const solicitud = solicitudes.find(
+        s => s.idSolicitud === id
+    );
+
+    if (!solicitud) return;
+
+    document.getElementById("detalleTitulo").textContent =
+        solicitud.titulo;
 
     const campos = [
-        ["Solicitante", s.solicitante],
-        ["Categoría", s.categoria],
-        ["Prioridad", s.prioridad],
-        ["Fecha", formatoFecha(s.fecha)],
-        ["Estado", s.estado],
-        ["Descripción", s.descripcion]
+        ["Identificador", solicitud.idSolicitud],
+        ["Solicitante", solicitud.solicitante],
+        ["Categoría", solicitud.categoria],
+        ["Ubicación", solicitud.ubicacion],
+        ["Prioridad", solicitud.prioridad],
+        ["Fecha de publicación", formatoFecha(solicitud.fechaPublicacion)],
+        ["Estado", solicitud.estado],
+        ["Descripción", solicitud.descripcion]
     ];
 
     document.getElementById("contenidoDetalles").innerHTML =
@@ -214,19 +466,151 @@ function verDetalles(id) {
     modalDetalles.showModal();
 }
 
-function eliminarSolicitud(id) {
-    const s = solicitudes.find(item => item.id === id);
-    if (!s) return;
+// ============================================
+// ELIMINAR SOLICITUD
+// ============================================
 
-    if (!confirm(`¿Eliminar la solicitud "${s.titulo}"?`)) return;
+async function eliminarSolicitud(id) {
 
-    solicitudes = solicitudes.filter(item => item.id !== id);
-    renderizarSolicitudes();
+    const solicitud = solicitudes.find(
+        s => s.idSolicitud === id
+    );
+
+    if (!solicitud) return;
+
+    const confirmar = confirm(
+        `¿Deseas eliminar la solicitud "${solicitud.titulo}"?`
+    );
+
+    if (!confirmar) return;
+
+    try {
+
+        await solicitarAPI(`${API}/${id}`, {
+            method: "DELETE"
+        });
+
+        await cargarSolicitudes();
+
+        alert("Solicitud eliminada correctamente.");
+
+    } catch (error) {
+
+        alert(error.message);
+    }
 }
+
+// ============================================
+// GUARDAR: CREAR O ACTUALIZAR
+// ============================================
+
+formulario.addEventListener("submit", async evento => {
+
+    evento.preventDefault();
+
+    if (!formulario.reportValidity()) return;
+
+    const id = document.getElementById("solicitudId").value;
+
+    const registro = {
+
+        idUsuario: Number(selectUsuario.value),
+
+        idCategoria: Number(selectCategoria.value),
+
+        idUbicacion: Number(selectUbicacion.value),
+
+        titulo: document.getElementById("tituloSolicitud")
+            .value.trim(),
+
+        descripcion: document.getElementById("descripcionSolicitud")
+            .value.trim(),
+
+        fechaPublicacion:
+            document.getElementById("fechaSolicitud").value +
+            "T00:00:00",
+
+        prioridad: selectPrioridad.value,
+
+        estado: selectEstado.value
+    };
+
+    if (
+        !registro.idUsuario ||
+        !registro.idCategoria ||
+        !registro.idUbicacion
+    ) {
+
+        mostrarMensaje(
+            "Selecciona un usuario, categoría y ubicación válidos."
+        );
+
+        return;
+    }
+
+    if (!registro.titulo || !registro.descripcion) {
+
+        mostrarMensaje(
+            "Completa todos los campos obligatorios."
+        );
+
+        return;
+    }
+
+    const botonGuardar =
+        formulario.querySelector('button[type="submit"]');
+
+    botonGuardar.disabled = true;
+
+    botonGuardar.textContent = "Guardando...";
+
+    try {
+
+        const url = id
+            ? `${API}/${id}`
+            : API;
+
+        const metodo = id
+            ? "PUT"
+            : "POST";
+
+        const respuesta = await solicitarAPI(url, {
+            method: metodo,
+            body: JSON.stringify(registro)
+        });
+
+        await cargarSolicitudes();
+
+        modal.close();
+
+        alert(
+            respuesta?.mensaje ||
+            (id
+                ? "Solicitud actualizada correctamente."
+                : "Solicitud creada correctamente.")
+        );
+
+    } catch (error) {
+
+        mostrarMensaje(error.message);
+
+    } finally {
+
+        botonGuardar.disabled = false;
+
+        botonGuardar.textContent = "Guardar solicitud";
+    }
+});
+
+// ============================================
+// EVENTOS DE LOS BOTONES
+// ============================================
 
 document.getElementById("btnNuevaSolicitud")
     .addEventListener("click", () => {
+
         limpiarFormulario();
+
         modal.showModal();
     });
 
@@ -239,71 +623,88 @@ document.getElementById("btnCancelar")
 document.getElementById("btnCerrarDetalle")
     .addEventListener("click", () => modalDetalles.close());
 
+// ============================================
+// BÚSQUEDA Y FILTROS
+// ============================================
+
 buscar.addEventListener("input", renderizarSolicitudes);
-filtroEstado.addEventListener("change", renderizarSolicitudes);
-filtroPrioridad.addEventListener("change", renderizarSolicitudes);
+
+filtroEstado.addEventListener(
+    "change",
+    renderizarSolicitudes
+);
+
+filtroPrioridad.addEventListener(
+    "change",
+    renderizarSolicitudes
+);
 
 document.getElementById("btnLimpiarFiltros")
     .addEventListener("click", () => {
+
         buscar.value = "";
         filtroEstado.value = "";
         filtroPrioridad.value = "";
+
         renderizarSolicitudes();
     });
 
+// ============================================
+// ACCIONES DE LA TABLA
+// ============================================
+
 tabla.addEventListener("click", evento => {
-    const boton = evento.target.closest("button[data-accion]");
+
+    const boton = evento.target.closest(
+        "button[data-accion]"
+    );
+
     if (!boton) return;
 
     const id = Number(boton.dataset.id);
 
-    if (boton.dataset.accion === "ver") verDetalles(id);
-    if (boton.dataset.accion === "editar") editarSolicitud(id);
-    if (boton.dataset.accion === "eliminar") eliminarSolicitud(id);
-});
-
-formulario.addEventListener("submit", evento => {
-    evento.preventDefault();
-
-    if (!formulario.reportValidity()) return;
-
-    const id = document.getElementById("solicitudId").value;
-
-    const registro = {
-        titulo: document.getElementById("tituloSolicitud").value.trim(),
-        solicitante: document.getElementById("solicitante").value.trim(),
-        categoria: document.getElementById("categoriaSolicitud").value,
-        prioridad: document.getElementById("prioridadSolicitud").value,
-        fecha: document.getElementById("fechaSolicitud").value,
-        estado: document.getElementById("estadoSolicitud").value,
-        descripcion:
-            document.getElementById("descripcionSolicitud").value.trim()
-    };
-
-    if (Object.values(registro).some(valor => !valor)) {
-        const mensaje = document.getElementById("mensajeSolicitud");
-        mensaje.style.color = "#c0392b";
-        mensaje.textContent = "Completa todos los campos obligatorios.";
-        return;
+    if (boton.dataset.accion === "ver") {
+        verDetalles(id);
     }
 
-    if (id) {
-        const indice = solicitudes.findIndex(s => s.id === Number(id));
-        if (indice < 0) return;
-
-        solicitudes[indice] = {
-            ...solicitudes[indice],
-            ...registro
-        };
-    } else {
-        solicitudes.push({
-            id: siguienteId++,
-            ...registro
-        });
+    if (boton.dataset.accion === "editar") {
+        editarSolicitud(id);
     }
 
-    modal.close();
-    renderizarSolicitudes();
+    if (boton.dataset.accion === "eliminar") {
+        eliminarSolicitud(id);
+    }
 });
 
-renderizarSolicitudes();
+// ============================================
+// INICIALIZACIÓN
+// ============================================
+
+async function inicializar() {
+
+    try {
+
+        await Promise.all([
+            cargarCatalogos(),
+            cargarSolicitudes()
+        ]);
+
+    } catch (error) {
+
+        console.error("Error al inicializar solicitudes:", error);
+
+        tabla.innerHTML = `
+            <tr>
+                <td colspan="7" class="sin-resultados">
+                    No fue posible cargar las solicitudes.
+                    Verifica tu sesión y la conexión con el servidor.
+                </td>
+            </tr>
+        `;
+
+        document.getElementById("textoResultados").textContent =
+            error.message;
+    }
+}
+
+inicializar();
