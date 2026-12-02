@@ -1,0 +1,88 @@
+<form id="frmBusquedaDocente">
+    <div class="card theme-secondary" style="min-width: 700px;">
+        <div class="card-header">
+            <div class="d-flex align-items-center">
+                Consulta de docentes
+                <div class="ms-auto">
+                    <button data-form="busqueda_docente" type="button" class="btn-close" aria-label="Cerrar"></button>
+                </div>
+            </div>
+        </div>
+        <div class="card-body table-responsive">
+            <table id="tblConsultaDocentes" class="table table-striped table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th colspan="7"><input type="search" class="form-control" placeholder="Buscar docentes por código o nombre" name="txtBuscarDocente" id="txtBuscarDocente" /></th>
+                    </tr>
+                    <tr>
+                        <th>Código</th>
+                        <th>Nombre</th>
+                        <th>Dirección</th>
+                        <th>Teléfono</th>
+                        <th>Correo</th>
+                        <th>Escalafón</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</form>
+<script>
+const campoBuscarDocente = document.getElementById("txtBuscarDocente");
+const cuerpoTablaDocentes = document.querySelector("#tblConsultaDocentes tbody");
+
+campoBuscarDocente.addEventListener("input", () => listarDocentes(campoBuscarDocente.value));
+listarDocentes();
+
+async function listarDocentes(buscar = "") {
+    try {
+        const docentes = await obtenerDatos(buscar, "Docentes");
+        cuerpoTablaDocentes.innerHTML = docentes.map(docente => `
+            <tr data-id="${docente.idDocente}" role="button">
+                <td>${escaparHtml(docente.codigo)}</td>
+                <td>${escaparHtml(docente.nombre)}</td>
+                <td>${escaparHtml(docente.direccion)}</td>
+                <td>${escaparHtml(docente.telefono)}</td>
+                <td>${escaparHtml(docente.email)}</td>
+                <td>${escaparHtml(docente.escalafon)}</td>
+                <td><button type="button" class="btn btn-outline-danger btn-sm" data-delete="${docente.idDocente}">Eliminar</button></td>
+            </tr>
+        `).join("");
+
+        cuerpoTablaDocentes.querySelectorAll("tr[data-id]").forEach(fila => {
+            fila.addEventListener("click", () => {
+                const docente = docentes.find(item => item.idDocente === Number(fila.dataset.id));
+                if (docente && typeof window.modificarDocente === "function") {
+                    window.modificarDocente(docente);
+                    cerrarVentana("busqueda_docente");
+                }
+            });
+        });
+
+        cuerpoTablaDocentes.querySelectorAll("button[data-delete]").forEach(boton => {
+            boton.addEventListener("click", event => {
+                event.stopPropagation();
+                const docente = docentes.find(item => item.idDocente === Number(boton.dataset.delete));
+                if (docente) eliminarDocente(docente);
+            });
+        });
+    } catch (error) {
+        mostrarError(error.message || "No se pudieron consultar los docentes.");
+    }
+}
+
+async function eliminarDocente(docente) {
+    if (!window.confirm(`¿Está seguro de eliminar a ${docente.nombre.trim()}?`)) return;
+
+    try {
+        const respuesta = await fetch(`/api/Docentes/${docente.idDocente}`, { method: "DELETE" });
+        if (!respuesta.ok) throw new Error(await respuesta.text() || "No se pudo eliminar el docente.");
+        await listarDocentes(campoBuscarDocente.value);
+        mostrarExito("Docente eliminado correctamente.");
+    } catch (error) {
+        mostrarError(error.message || "No se pudo eliminar el docente.");
+    }
+}
+</script>

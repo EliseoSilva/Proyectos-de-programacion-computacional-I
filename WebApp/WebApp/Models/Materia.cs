@@ -1,13 +1,12 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
-namespace WebApp.Models
+namespace WebApp.Models;
+
+public class Materia
 {
-    public class Materia
-    {
-        [Key]
-        public int idMateria { get; set; }
-        public int codigo { get; set; }
-        public string nombre { get; set; }
-        public int uv { get; set; }
-    }
+    [Key]
+    public int idMateria { get; set; }
+    public int codigo { get; set; }
+    public string nombre { get; set; } = string.Empty;
+    public byte uv { get; set; }
 }

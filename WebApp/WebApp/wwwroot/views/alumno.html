@@ -1,107 +1,118 @@
-﻿﻿<form id="frmAlumno">
-    <div class="card theme-secondary" style="min-width:700px;">
+<form id="frmAlumno">
+    <div class="card theme-secondary" style="min-width: 700px;">
         <div class="card-header">
-            <div class="d-flex">
-                Administracion de Alumnos
-
+            <div class="d-flex align-items-center">
+                Administración de alumnos
                 <div class="ms-auto">
-                    <button data-ng-form="alumno" type="button" class="btn-close" aria-label="Close"></button>
+                    <button data-form="alumno" type="button" class="btn-close" aria-label="Cerrar"></button>
                 </div>
             </div>
         </div>
         <div class="card-body">
             <div class="row p-1">
-                <div class="col-3 col-md-2">CODIGO</div>
+                <label class="col-3 col-md-2" for="txtCodigoAlumno">Código</label>
                 <div class="col-9 col-md-4">
-                    <input type="text" class="form-control" id="txtCodigoAlumno" name="txtCodigoAlumno" />
+                    <input type="text" class="form-control" id="txtCodigoAlumno" name="txtCodigoAlumno" required />
                 </div>
             </div>
             <div class="row p-1">
-                <div class="col-3 col-md-2">NOMBRE</div>
+                <label class="col-3 col-md-2" for="txtNombreAlumno">Nombre</label>
                 <div class="col-9 col-md-8">
-                    <input type="text" class="form-control" id="txtNombreAlumno" name="txtNombreAlumno" />
+                    <input type="text" class="form-control" id="txtNombreAlumno" name="txtNombreAlumno" required />
                 </div>
             </div>
             <div class="row p-1">
-                <div class="col-3 col-md-2">DIRECCION</div>
+                <label class="col-3 col-md-2" for="txtDireccionAlumno">Dirección</label>
                 <div class="col-9 col-md-10">
-                    <input type="text" class="form-control" id="txtDireccionAlumno" name="txtDireccionAlumno" />
+                    <input type="text" class="form-control" id="txtDireccionAlumno" name="txtDireccionAlumno" required />
                 </div>
             </div>
             <div class="row p-1">
-                <div class="col-3 col-md-2">TELEFONO</div>
+                <label class="col-3 col-md-2" for="txtTelefonoAlumno">Teléfono</label>
                 <div class="col-9 col-md-4">
-                    <input type="text" class="form-control" id="txtTelefonoAlumno" name="txtTelefonoAlumno" />
+                    <input type="tel" class="form-control" id="txtTelefonoAlumno" name="txtTelefonoAlumno" required />
                 </div>
             </div>
             <div class="row p-1">
-                <div class="col-3 col-md-2">EMAIL</div>
+                <label class="col-3 col-md-2" for="txtEmailAlumno">Correo electrónico</label>
                 <div class="col-9 col-md-6">
-                    <input type="text" class="form-control" id="txtEmailAlumno" name="txtEmailAlumno" />
+                    <input type="email" class="form-control" id="txtEmailAlumno" name="txtEmailAlumno" required />
                 </div>
             </div>
         </div>
-        <div class="card-footer fg-2">
-            <div class="col-12 text-center">
-                <input type="submit" class="btn btn-outline-primary" value="Guardar" />
-                <input type="reset" class="btn btn-outline-warnig" value="Nuevo" />
-                <input onclick="abrirVentana('busqueda_alumno')" type="button" class="btn btn-outline-success" value="Buscar" />
-            </div>
+        <div class="card-footer text-center">
+            <input type="submit" class="btn btn-outline-primary" value="Guardar" />
+            <input type="reset" class="btn btn-outline-secondary" value="Nuevo" />
+            <input onclick="abrirVentana('busqueda_alumno')" type="button" class="btn btn-outline-success" value="Buscar" />
         </div>
     </div>
 </form>
 <script>
-    var accion = 'nuevo',
-        idAlumno = 0;
-    frmAlumno.addEventListener('submit', e => {
-        e.preventDefault();
-        guardarAlumno();
-    });
-    frmAlumno.addEventListener('reset', e => {
-        e.preventDefault();
-        nuevoAlumno();
-    });
-    async function guardarAlumno() {
-        let datos = {
-            codigo: txtCodigoAlumno.value,
-            nombre: txtNombreAlumno.value,
-            direccion: txtDireccionAlumno.value,
-            telefono: txtTelefonoAlumno.value,
-            email: txtEmailAlumno.value,
-        },
-            url = 'https://localhost:44312/api/Alumnos',
-            method = 'POST';
-        if (accion == 'modificar') {
-            method = 'PUT';
-            url = `https://localhost:44312/api/Alumnos/${idAlumno}`;
-            datos.idAlumno = idAlumno;
-        }
+var accionAlumno = "nuevo";
+var idAlumnoEdicion = 0;
+
+const formularioAlumno = document.getElementById("frmAlumno");
+formularioAlumno.addEventListener("submit", event => {
+    event.preventDefault();
+    guardarAlumno();
+});
+formularioAlumno.addEventListener("reset", event => {
+    event.preventDefault();
+    nuevoAlumno();
+});
+
+async function guardarAlumno() {
+    const alumno = {
+        codigo: document.getElementById("txtCodigoAlumno").value.trim(),
+        nombre: document.getElementById("txtNombreAlumno").value.trim(),
+        direccion: document.getElementById("txtDireccionAlumno").value.trim(),
+        telefono: document.getElementById("txtTelefonoAlumno").value.trim(),
+        email: document.getElementById("txtEmailAlumno").value.trim()
+    };
+
+    const url = accionAlumno === "modificar" ? `/api/Alumnos/${idAlumnoEdicion}` : "/api/Alumnos";
+    const metodo = accionAlumno === "modificar" ? "PUT" : "POST";
+
+    if (accionAlumno === "modificar") alumno.idAlumno = idAlumnoEdicion;
+
+    try {
         const respuesta = await fetch(url, {
-            method,
+            method: metodo,
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(datos)
-        }), alumno = await respuesta.json();
-        if ((alumno?.idAlumno || 0) > 0) {
-            nuevoAlumno();
-            listarAlumnos(txtBuscarAlumno.value || '');
+            body: JSON.stringify(alumno)
+        });
+
+        if (!respuesta.ok) {
+            throw new Error(await respuesta.text() || "No se pudo guardar el alumno.");
         }
+
+        nuevoAlumno();
+        mostrarExito("Alumno guardado correctamente.");
+        if (typeof window.listarAlumnos === "function") {
+            await window.listarAlumnos(document.getElementById("txtBuscarAlumno")?.value || "");
+        }
+    } catch (error) {
+        mostrarError(error.message || "No se pudo guardar el alumno.");
     }
-    function nuevoAlumno() {
-        accion = "nuevo";
-        idAlumno = 0;
-        txtCodigoAlumno.value = "";
-        txtNombreAlumno.value = "";
-        txtDireccionAlumno.value = "";
-        txtTelefonoAlumno.value = "";
-        txtEmailAlumno.value = "";
-    }
-    function modificarAlumno(alumno) {
-        accion = "modificar";
-        idAlumno = alumno.idAlumno;
-        txtCodigoAlumno.value = alumno.codigo;
-        txtNombreAlumno.value = alumno.nombre;
-        txtDireccionAlumno.value = alumno.direccion;
-        txtTelefonoAlumno.value = alumno.telefono;
-        txtEmailAlumno.value = alumno.email;
-    }
+}
+
+function nuevoAlumno() {
+    accionAlumno = "nuevo";
+    idAlumnoEdicion = 0;
+    document.getElementById("txtCodigoAlumno").value = "";
+    document.getElementById("txtNombreAlumno").value = "";
+    document.getElementById("txtDireccionAlumno").value = "";
+    document.getElementById("txtTelefonoAlumno").value = "";
+    document.getElementById("txtEmailAlumno").value = "";
+}
+
+function modificarAlumno(alumno) {
+    accionAlumno = "modificar";
+    idAlumnoEdicion = alumno.idAlumno;
+    document.getElementById("txtCodigoAlumno").value = alumno.codigo ?? "";
+    document.getElementById("txtNombreAlumno").value = alumno.nombre ?? "";
+    document.getElementById("txtDireccionAlumno").value = alumno.direccion ?? "";
+    document.getElementById("txtTelefonoAlumno").value = alumno.telefono ?? "";
+    document.getElementById("txtEmailAlumno").value = alumno.email ?? "";
+}
 </script>

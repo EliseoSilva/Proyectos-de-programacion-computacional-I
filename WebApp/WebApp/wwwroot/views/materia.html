@@ -1,0 +1,95 @@
+<form id="frmMateria">
+    <div class="card theme-secondary" style="min-width: 700px;">
+        <div class="card-header">
+            <div class="d-flex align-items-center">
+                Administración de materias
+                <div class="ms-auto">
+                    <button data-form="materia" type="button" class="btn-close" aria-label="Cerrar"></button>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row p-1">
+                <label class="col-3 col-md-2" for="txtCodigoMateria">Código</label>
+                <div class="col-9 col-md-4">
+                    <input type="number" min="1" class="form-control" id="txtCodigoMateria" name="txtCodigoMateria" required />
+                </div>
+            </div>
+            <div class="row p-1">
+                <label class="col-3 col-md-2" for="txtNombreMateria">Nombre</label>
+                <div class="col-9 col-md-8">
+                    <input type="text" class="form-control" id="txtNombreMateria" name="txtNombreMateria" required />
+                </div>
+            </div>
+            <div class="row p-1">
+                <label class="col-3 col-md-2" for="txtUvMateria">Unidades valorativas</label>
+                <div class="col-9 col-md-4">
+                    <input type="number" min="1" max="255" class="form-control" id="txtUvMateria" name="txtUvMateria" required />
+                </div>
+            </div>
+        </div>
+        <div class="card-footer text-center">
+            <input type="submit" class="btn btn-outline-primary" value="Guardar" />
+            <input type="reset" class="btn btn-outline-secondary" value="Nuevo" />
+            <input onclick="abrirVentana('busqueda_materia')" type="button" class="btn btn-outline-success" value="Buscar" />
+        </div>
+    </div>
+</form>
+<script>
+var accionMateria = "nuevo";
+var idMateriaEdicion = 0;
+const formularioMateria = document.getElementById("frmMateria");
+
+formularioMateria.addEventListener("submit", event => {
+    event.preventDefault();
+    guardarMateria();
+});
+formularioMateria.addEventListener("reset", event => {
+    event.preventDefault();
+    nuevoMateria();
+});
+
+async function guardarMateria() {
+    const materia = {
+        codigo: Number(document.getElementById("txtCodigoMateria").value),
+        nombre: document.getElementById("txtNombreMateria").value.trim(),
+        uv: Number(document.getElementById("txtUvMateria").value)
+    };
+
+    const url = accionMateria === "modificar" ? `/api/Materias/${idMateriaEdicion}` : "/api/Materias";
+    const metodo = accionMateria === "modificar" ? "PUT" : "POST";
+    if (accionMateria === "modificar") materia.idMateria = idMateriaEdicion;
+
+    try {
+        const respuesta = await fetch(url, {
+            method: metodo,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(materia)
+        });
+        if (!respuesta.ok) throw new Error(await respuesta.text() || "No se pudo guardar la materia.");
+        nuevoMateria();
+        mostrarExito("Materia guardada correctamente.");
+        if (typeof window.listarMaterias === "function") {
+            await window.listarMaterias(document.getElementById("txtBuscarMateria")?.value || "");
+        }
+    } catch (error) {
+        mostrarError(error.message || "No se pudo guardar la materia.");
+    }
+}
+
+function nuevoMateria() {
+    accionMateria = "nuevo";
+    idMateriaEdicion = 0;
+    document.getElementById("txtCodigoMateria").value = "";
+    document.getElementById("txtNombreMateria").value = "";
+    document.getElementById("txtUvMateria").value = "";
+}
+
+function modificarMateria(materia) {
+    accionMateria = "modificar";
+    idMateriaEdicion = materia.idMateria;
+    document.getElementById("txtCodigoMateria").value = materia.codigo ?? "";
+    document.getElementById("txtNombreMateria").value = materia.nombre ?? "";
+    document.getElementById("txtUvMateria").value = materia.uv ?? "";
+}
+</script>

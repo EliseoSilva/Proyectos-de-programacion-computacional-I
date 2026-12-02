@@ -1,9 +1,23 @@
-wwwroot\img\logo ugb.png
-wwwroot\views\alumno.html
-wwwroot\views\busqueda_alumno.html
-wwwroot\views\index.html
 wwwroot\views\app.js
+wwwroot\img\logo.webp
+wwwroot\views\alumno.html
+wwwroot\img\logo.png
+wwwroot\img\logo ugb.png
+wwwroot\views\busqueda_alumno.html
+wwwroot\views\busqueda_docente.html
+wwwroot\views\busqueda_materia.html
+wwwroot\views\busqueda_matricula.html
+wwwroot\views\docente.html
+wwwroot\views\index.html
+wwwroot\views\materia.html
+wwwroot\views\matricula.html
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\wwwroot\views\app.js
 C:\Users\elise\source\repos\webapp\WebApp\WebApp\wwwroot\views\alumno.html
 C:\Users\elise\source\repos\webapp\WebApp\WebApp\wwwroot\views\busqueda_alumno.html
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\wwwroot\views\busqueda_docente.html
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\wwwroot\views\busqueda_materia.html
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\wwwroot\views\busqueda_matricula.html
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\wwwroot\views\docente.html
 C:\Users\elise\source\repos\webapp\WebApp\WebApp\wwwroot\views\index.html
-C:\Users\elise\source\repos\webapp\WebApp\WebApp\wwwroot\views\app.js
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\wwwroot\views\materia.html
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\wwwroot\views\matricula.html

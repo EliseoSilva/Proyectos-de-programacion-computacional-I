@@ -1,0 +1,128 @@
+<form id="frmDocente">
+    <div class="card theme-secondary" style="min-width: 700px;">
+        <div class="card-header">
+            <div class="d-flex align-items-center">
+                Administración de docentes
+                <div class="ms-auto">
+                    <button data-form="docente" type="button" class="btn-close" aria-label="Cerrar"></button>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row p-1">
+                <label class="col-3 col-md-2" for="txtCodigoDocente">Código</label>
+                <div class="col-9 col-md-4">
+                    <input type="text" class="form-control" id="txtCodigoDocente" name="txtCodigoDocente" maxlength="10" required />
+                </div>
+            </div>
+            <div class="row p-1">
+                <label class="col-3 col-md-2" for="txtNombreDocente">Nombre</label>
+                <div class="col-9 col-md-8">
+                    <input type="text" class="form-control" id="txtNombreDocente" name="txtNombreDocente" maxlength="100" required />
+                </div>
+            </div>
+            <div class="row p-1">
+                <label class="col-3 col-md-2" for="txtDireccionDocente">Dirección</label>
+                <div class="col-9 col-md-10">
+                    <input type="text" class="form-control" id="txtDireccionDocente" name="txtDireccionDocente" maxlength="150" required />
+                </div>
+            </div>
+            <div class="row p-1">
+                <label class="col-3 col-md-2" for="txtTelefonoDocente">Teléfono</label>
+                <div class="col-9 col-md-4">
+                    <input type="tel" class="form-control" id="txtTelefonoDocente" name="txtTelefonoDocente" maxlength="10" required />
+                </div>
+            </div>
+            <div class="row p-1">
+                <label class="col-3 col-md-2" for="txtEmailDocente">Correo electrónico</label>
+                <div class="col-9 col-md-6">
+                    <input type="email" class="form-control" id="txtEmailDocente" name="txtEmailDocente" maxlength="100" required />
+                </div>
+            </div>
+            <div class="row p-1">
+                <label class="col-3 col-md-2" for="cboEscalafonDocente">Escalafón</label>
+                <div class="col-9 col-md-6">
+                    <select class="form-select" id="cboEscalafonDocente" name="cboEscalafonDocente" required>
+                        <option value="profesor">Profesor</option>
+                        <option value="ingeniero">Licenciado/Ingeniero</option>
+                        <option value="maestria">Maestría</option>
+                        <option value="doctor">Doctor</option>
+                        <option value="phd">PhD</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer text-center">
+            <input type="submit" class="btn btn-outline-primary" value="Guardar" />
+            <input type="reset" class="btn btn-outline-secondary" value="Nuevo" />
+            <input onclick="abrirVentana('busqueda_docente')" type="button" class="btn btn-outline-success" value="Buscar" />
+        </div>
+    </div>
+</form>
+<script>
+var accionDocente = "nuevo";
+var idDocenteEdicion = 0;
+const formularioDocente = document.getElementById("frmDocente");
+
+formularioDocente.addEventListener("submit", event => {
+    event.preventDefault();
+    guardarDocente();
+});
+formularioDocente.addEventListener("reset", event => {
+    event.preventDefault();
+    nuevoDocente();
+});
+
+async function guardarDocente() {
+    const docente = {
+        codigo: document.getElementById("txtCodigoDocente").value.trim(),
+        nombre: document.getElementById("txtNombreDocente").value.trim(),
+        direccion: document.getElementById("txtDireccionDocente").value.trim(),
+        telefono: document.getElementById("txtTelefonoDocente").value.trim(),
+        email: document.getElementById("txtEmailDocente").value.trim(),
+        escalafon: document.getElementById("cboEscalafonDocente").value
+    };
+
+    const url = accionDocente === "modificar" ? `/api/Docentes/${idDocenteEdicion}` : "/api/Docentes";
+    const metodo = accionDocente === "modificar" ? "PUT" : "POST";
+    if (accionDocente === "modificar") docente.idDocente = idDocenteEdicion;
+
+    try {
+        const respuesta = await fetch(url, {
+            method: metodo,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(docente)
+        });
+        if (!respuesta.ok) throw new Error(await respuesta.text() || "No se pudo guardar el docente.");
+        nuevoDocente();
+        mostrarExito("Docente guardado correctamente.");
+        if (typeof window.listarDocentes === "function") {
+            await window.listarDocentes(document.getElementById("txtBuscarDocente")?.value || "");
+        }
+    } catch (error) {
+        mostrarError(error.message || "No se pudo guardar el docente.");
+    }
+}
+
+function nuevoDocente() {
+    accionDocente = "nuevo";
+    idDocenteEdicion = 0;
+    document.getElementById("txtCodigoDocente").value = "";
+    document.getElementById("txtNombreDocente").value = "";
+    document.getElementById("txtDireccionDocente").value = "";
+    document.getElementById("txtTelefonoDocente").value = "";
+    document.getElementById("txtEmailDocente").value = "";
+    document.getElementById("cboEscalafonDocente").value = "profesor";
+}
+
+function modificarDocente(docente) {
+    accionDocente = "modificar";
+    idDocenteEdicion = docente.idDocente;
+    document.getElementById("txtCodigoDocente").value = docente.codigo ?? "";
+    document.getElementById("txtNombreDocente").value = docente.nombre ?? "";
+    document.getElementById("txtDireccionDocente").value = docente.direccion ?? "";
+    document.getElementById("txtTelefonoDocente").value = docente.telefono ?? "";
+    document.getElementById("txtEmailDocente").value = docente.email ?? "";
+    document.getElementById("cboEscalafonDocente").value = docente.escalafon ?? "profesor";
+}
+</script>

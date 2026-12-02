@@ -1,29 +1,27 @@
-﻿﻿<form id="frmBusquedaAlumno">
-    <div class="card theme-secondary" style="min-width:700px;">
+<form id="frmBusquedaAlumno">
+    <div class="card theme-secondary" style="min-width: 700px;">
         <div class="card-header">
-            <div class="d-flex">
-                Busqueda de Alumnos
-
+            <div class="d-flex align-items-center">
+                Consulta de alumnos
                 <div class="ms-auto">
-                    <button data-ng-form="busqueda_alumno" type="button" class="btn-close" aria-label="Close"></button>
+                    <button data-form="busqueda_alumno" type="button" class="btn-close" aria-label="Cerrar"></button>
                 </div>
             </div>
         </div>
-        <div class="card-body">
-            <table id="tblConsultaAlumnos" class="table table-striped table-hover">
+        <div class="card-body table-responsive">
+            <table id="tblConsultaAlumnos" class="table table-striped table-hover align-middle">
                 <thead>
                     <tr>
                         <th colspan="6">
-                            <input type="search" class="form-control" placeholder="Buscar alumnos por codigo, nombre"
-                                   name="txtBuscarAlumno" id="txtBuscarAlumno" />
+                            <input name="txtBuscarAlumno" id="txtBuscarAlumno" type="search" class="form-control" placeholder="Buscar alumnos por nombre o código" />
                         </th>
                     </tr>
                     <tr>
-                        <th>CODIGO</th>
-                        <th>NOMBRE</th>
-                        <th>DIRECCION</th>
-                        <th>TELEFONO</th>
-                        <th>EMAIL</th>
+                        <th>Código</th>
+                        <th>Nombre</th>
+                        <th>Dirección</th>
+                        <th>Teléfono</th>
+                        <th>Correo</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -33,45 +31,69 @@
     </div>
 </form>
 <script>
-    listarAlumnos();
+const campoBuscarAlumno = document.getElementById("txtBuscarAlumno");
+const cuerpoTablaAlumnos = document.querySelector("#tblConsultaAlumnos tbody");
 
-    txtBuscarAlumno.addEventListener('keyup', e => {
-        listarAlumnos(txtBuscarAlumno.value);
-    });
-    async function listarAlumnos(buscar = '') {
-        let alumnos = await obtenerAlumnos(buscar),
-            filas = '';
-        alumnos.forEach(alumno => {
-            filas += `
-                <tr onClick='mostrarDatosAlumno(${JSON.stringify(alumno)})'>
-                    <td>${alumno.codigo}</td>
-                    <td>${alumno.nombre}</td>
-                    <td>${alumno.direccion}</td>
-                    <td>${alumno.telefono}</td>
-                    <td>${alumno.email}</td>
-                    <td><input type="button" onClick='eliminarAlumno(${JSON.stringify(alumno)}, event)'  class="btn btn-outline-danger btn-sm" value="DEL" /></td>
-                </tr>
-            `;
+campoBuscarAlumno.addEventListener("input", () => listarAlumnos(campoBuscarAlumno.value));
+listarAlumnos();
+
+async function listarAlumnos(buscar = "") {
+    try {
+        const alumnos = await obtenerDatos(buscar, "Alumnos");
+        cuerpoTablaAlumnos.innerHTML = alumnos.map(alumno => `
+            <tr data-id="${alumno.idAlumno}" role="button">
+                <td>${escaparHtml(alumno.codigo)}</td>
+                <td>${escaparHtml(alumno.nombre)}</td>
+                <td>${escaparHtml(alumno.direccion)}</td>
+                <td>${escaparHtml(alumno.telefono)}</td>
+                <td>${escaparHtml(alumno.email)}</td>
+                <td><button type="button" class="btn btn-outline-danger btn-sm" data-delete="${alumno.idAlumno}">Eliminar</button></td>
+            </tr>
+        `).join("");
+
+        cuerpoTablaAlumnos.querySelectorAll("tr[data-id]").forEach(fila => {
+            fila.addEventListener("click", () => {
+                const alumno = alumnos.find(item => item.idAlumno === Number(fila.dataset.id));
+                if (alumno) mostrarDatosAlumno(alumno);
+            });
         });
-        document.querySelector("#tblConsultaAlumnos > tbody").innerHTML = filas;
-    }
-    async function eliminarAlumno(alumno, e) {
-        e.preventDefault();
 
-        if (confirm(`Esta seguro de eliminar ${alumno.nombre.trim()}?`)) {
-            const respuesta = await fetch(`/api/Alumnos/${alumno.idAlumno}`, {
-                method: 'DELETE',
-                headers: { "Content-Type": "application/json" }
-            }), datos = await respuesta.text();
-            if (datos && datos.length > 0) {
-                alert(`Error ${datos}`);
-                return;
-            }
-            listarAlumnos(txtBuscarAlumno.value || '');
-        }
+        cuerpoTablaAlumnos.querySelectorAll("button[data-delete]").forEach(boton => {
+            boton.addEventListener("click", event => {
+                event.stopPropagation();
+                const alumno = alumnos.find(item => item.idAlumno === Number(boton.dataset.delete));
+                if (alumno) eliminarAlumno(alumno);
+            });
+        });
+    } catch (error) {
+        mostrarError(error.message || "No se pudieron consultar los alumnos.");
+    }
+}
 
+async function eliminarAlumno(alumno) {
+    if (!window.confirm(`¿Está seguro de eliminar a ${alumno.nombre.trim()}?`)) return;
+
+    try {
+        const respuesta = await fetch(`/api/Alumnos/${alumno.idAlumno}`, { method: "DELETE" });
+        if (!respuesta.ok) throw new Error(await respuesta.text() || "No se pudo eliminar el alumno.");
+        await listarAlumnos(campoBuscarAlumno.value);
+        mostrarExito("Alumno eliminado correctamente.");
+    } catch (error) {
+        mostrarError(error.message || "No se pudo eliminar el alumno.");
     }
-    function mostrarDatosAlumno(alumno) {
-        modificarAlumno(alumno);
+}
+
+function mostrarDatosAlumno(alumno) {
+    if (formActivo === "matricula") {
+        document.getElementById("txtAlumnoMatricula").value = alumno.nombre?.trim() || "";
+        cerrarVentana("busqueda_alumno");
+        formActivo = "";
+        return;
     }
+
+    if (typeof window.modificarAlumno === "function") {
+        window.modificarAlumno(alumno);
+        cerrarVentana("busqueda_alumno");
+    }
+}
 </script>

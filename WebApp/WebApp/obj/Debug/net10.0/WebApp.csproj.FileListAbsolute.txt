@@ -688,7 +688,6 @@ C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\scopedcss\sco
 C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\scopedcss\bundle\WebApp.styles.css
 C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\2q27c1lxht-{0}-tchfgznwy8-tchfgznwy8.gz
 C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\g3raf9lxvg-{0}-c6l8l99ah3-c6l8l99ah3.gz
-C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\qfdz7oa465-{0}-lapv2lwsqg-lapv2lwsqg.gz
 C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\uymvdcfeki-{0}-v1vy2to33n-v1vy2to33n.gz
 C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\lnjkypxe0o-{0}-ysew0n4kjn-ysew0n4kjn.gz
 C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\staticwebassets.build.json
@@ -703,6 +702,13 @@ C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\refint\WebApp
 C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\WebApp.pdb
 C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\WebApp.genruntimeconfig.cache
 C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\ref\WebApp.dll
-C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\q9q0gic0ss-{0}-6w80emtne2-6w80emtne2.gz
-C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\49wpfja8c0-{0}-liqfuh1j8z-liqfuh1j8z.gz
-C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\vpqvmu3037-{0}-jcxyx5sx68-jcxyx5sx68.gz
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\vpqvmu3037-{0}-08dhoh4o5u-08dhoh4o5u.gz
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\q9q0gic0ss-{0}-g40tnq8f5l-g40tnq8f5l.gz
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\49wpfja8c0-{0}-sqa9fkovpa-sqa9fkovpa.gz
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\0dema04z77-{0}-5etkn7riau-5etkn7riau.gz
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\txtqod5qyu-{0}-75zt1ikpnn-75zt1ikpnn.gz
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\1711yg48ol-{0}-w5pl4df56a-w5pl4df56a.gz
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\qfdz7oa465-{0}-r88p4i2a4r-r88p4i2a4r.gz
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\u647xmcnlj-{0}-0yyv6zdvd6-0yyv6zdvd6.gz
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\tvs3g1c5eq-{0}-h9olp1hnw6-h9olp1hnw6.gz
+C:\Users\elise\source\repos\webapp\WebApp\WebApp\obj\Debug\net10.0\compressed\a5qy7s8hc3-{0}-n07edostwl-n07edostwl.gz

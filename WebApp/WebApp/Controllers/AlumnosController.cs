@@ -1,112 +1,100 @@
- using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Webapp.Models;
 using WebApp.Models;
 
-[Route("api/[controller]")]
+namespace WebApp.Controllers;
+
 [ApiController]
+[Route("api/[controller]")]
 public class AlumnosController : ControllerBase
 {
     private readonly MyDbContext _context;
+
     public AlumnosController(MyDbContext context)
     {
         _context = context;
     }
 
-    // GET: api/alumnos
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<alumnos>>> Getalumnos()
+    public async Task<ActionResult<IEnumerable<Alumno>>> GetAlumnos()
     {
-        return await _context.Alumnos.ToListAsync();
+        return await _context.Alumnos.AsNoTracking().ToListAsync();
     }
 
-    // GET: api/Alumno/buscar
     [HttpGet("buscar")]
-    public async Task<ActionResult<IEnumerable<alumnos>>> BuscarAlumno([FromQuery]AlumnoBusquedaParametros parametros)
+    public async Task<ActionResult<IEnumerable<Alumno>>> BuscarAlumno([FromQuery] AlumnoBusquedaParametros parametros)
     {
-        var consulta = _context.Alumnos.AsQueryable();
-        if (!string.IsNullOrEmpty(parametros.buscar))
+        var consulta = _context.Alumnos.AsNoTracking();
+        var buscar = parametros.buscar?.Trim();
+
+        if (!string.IsNullOrWhiteSpace(buscar))
         {
-            consulta = consulta.Where(alumno => alumno.nombre.Contains(parametros.buscar));
+            consulta = consulta.Where(alumno =>
+                alumno.nombre.Contains(buscar) || alumno.codigo.Contains(buscar));
         }
+
         return await consulta.ToListAsync();
     }
 
-
-    // GET: api/alumnos/5
-    [HttpGet("{idalumno}")]
-    public async Task<ActionResult<alumnos>> Getalumnos(int idalumno)
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<Alumno>> GetAlumno(int id)
     {
-        var alumnos = await _context.Alumnos.FindAsync(idalumno);
-
-        if (alumnos == null)
+        var alumno = await _context.Alumnos.AsNoTracking().FirstOrDefaultAsync(a => a.idAlumno == id);
+        if (alumno is null)
         {
             return NotFound();
         }
 
-        return alumnos;
+        return Ok(alumno);
     }
 
-    // PUT: api/alumnos/5
-    // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-    [HttpPut("{idalumno}")]
-    public async Task<IActionResult> Putalumnos(int? idalumno, alumnos alumnos)
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<Alumno>> PutAlumno(int id, Alumno alumno)
     {
-        if (idalumno != alumnos.idAlumno)
+        if (id != alumno.idAlumno)
         {
             return BadRequest();
         }
 
-        _context.Entry(alumnos).State = EntityState.Modified;
-
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            if (!alumnosExists(idalumno))
-            {
-                return NotFound();
-            }
-            else
-            {
-                throw;
-            }
-        }
-
-        return NoContent();
-    }
-
-    // POST: api/alumnos
-    // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-    [HttpPost]
-    public async Task<ActionResult<alumnos>> Postalumnos(alumnos alumnos)
-    {
-        _context.Alumnos.Add(alumnos);
-        await _context.SaveChangesAsync();
-
-        return CreatedAtAction("Getalumnos", new { idalumno = alumnos.idAlumno }, alumnos);
-    }
-
-    // DELETE: api/alumnos/5
-    [HttpDelete("{idalumno}")]
-    public async Task<IActionResult> Deletealumnos(int? idalumno)
-    {
-        var alumnos = await _context.Alumnos.FindAsync(idalumno);
-        if (alumnos == null)
+        var existente = await _context.Alumnos.FindAsync(id);
+        if (existente is null)
         {
             return NotFound();
         }
 
-        _context.Alumnos.Remove(alumnos);
+        existente.codigo = alumno.codigo;
+        existente.nombre = alumno.nombre;
+        existente.direccion = alumno.direccion;
+        existente.telefono = alumno.telefono;
+        existente.email = alumno.email;
+
+        await _context.SaveChangesAsync();
+        return Ok(existente);
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<Alumno>> PostAlumno(Alumno alumno)
+    {
+        _context.Alumnos.Add(alumno);
+        await _context.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetAlumno), new { id = alumno.idAlumno }, alumno);
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteAlumno(int id)
+    {
+        var alumno = await _context.Alumnos.FindAsync(id);
+        if (alumno is null)
+        {
+            return NotFound();
+        }
+
+        var matriculas = await _context.Matriculas.Where(m => m.idAlumno == id).ToListAsync();
+        _context.Matriculas.RemoveRange(matriculas);
+        _context.Alumnos.Remove(alumno);
         await _context.SaveChangesAsync();
 
         return NoContent();
-    }
-
-    private bool alumnosExists(int? idalumno)
-    {
-        return _context.Alumnos.Any(e => e.idAlumno == idalumno);
     }
 }

@@ -1,8 +1,6 @@
-﻿namespace WebApp.Models
-{
-    public class MateriaBusquedaParametros
-    {
-        public string? buscar { get; set; }
+namespace WebApp.Models;
 
-    }
+public class MateriaBusquedaParametros
+{
+    public string? buscar { get; set; }
 }

@@ -1,0 +1,154 @@
+<form id="frmMatricula">
+    <div class="card theme-secondary" style="min-width: 700px;">
+        <div class="card-header">
+            <div class="d-flex align-items-center">
+                Administración de matrículas
+                <div class="ms-auto">
+                    <button data-form="matricula" type="button" class="btn-close" aria-label="Cerrar"></button>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row p-1 align-items-center">
+                <label class="col-3 col-md-2" for="txtAlumnoMatricula">Alumno</label>
+                <div class="col-8 col-md-4">
+                    <input list="dlsAlumnos" required autocomplete="off" type="text" class="form-control" id="txtAlumnoMatricula" name="txtAlumnoMatricula" />
+                    <datalist id="dlsAlumnos"></datalist>
+                </div>
+                <div class="col-1">
+                    <button type="button" class="btn btn-link p-0" onclick="formActivo = 'matricula'; abrirVentana('busqueda_alumno')" title="Buscar alumno" aria-label="Buscar alumno">
+                        <span class="material-symbols-outlined">person_search</span>
+                    </button>
+                </div>
+            </div>
+            <div class="row p-1">
+                <label class="col-3 col-md-2" for="txtPeriodoMatricula">Período</label>
+                <div class="col-9 col-md-4">
+                    <input list="dlsPeriodos" required autocomplete="off" type="text" class="form-control" id="txtPeriodoMatricula" name="txtPeriodoMatricula" />
+                    <datalist id="dlsPeriodos"></datalist>
+                </div>
+            </div>
+            <div class="row p-1">
+                <label class="col-3 col-md-2" for="txtFechaMatricula">Fecha</label>
+                <div class="col-9 col-md-4">
+                    <input type="date" class="form-control" id="txtFechaMatricula" name="txtFechaMatricula" required />
+                </div>
+            </div>
+        </div>
+        <div class="card-footer text-center">
+            <input type="submit" class="btn btn-outline-primary" value="Guardar" />
+            <input type="reset" class="btn btn-outline-secondary" value="Nuevo" />
+            <input onclick="abrirVentana('busqueda_matricula')" type="button" class="btn btn-outline-success" value="Buscar" />
+        </div>
+    </div>
+</form>
+<script>
+var accionMatricula = "nuevo";
+var idMatriculaEdicion = 0;
+const formularioMatricula = document.getElementById("frmMatricula");
+
+formularioMatricula.addEventListener("submit", event => {
+    event.preventDefault();
+    guardarMatricula();
+});
+formularioMatricula.addEventListener("reset", event => {
+    event.preventDefault();
+    nuevoMatricula();
+});
+
+cargarListasMatricula();
+
+async function cargarListasMatricula() {
+    try {
+        const [alumnos, periodos] = await Promise.all([
+            fetch("/api/Alumnos").then(validarRespuestaApi).then(respuesta => respuesta.json()),
+            fetch("/api/Periodos").then(validarRespuestaApi).then(respuesta => respuesta.json())
+        ]);
+
+        document.getElementById("dlsAlumnos").innerHTML = alumnos.map(alumno =>
+            `<option data-idalumno="${alumno.idAlumno}" value="${escaparHtml(alumno.nombre.trim())}"></option>`
+        ).join("");
+
+        document.getElementById("dlsPeriodos").innerHTML = periodos.map(periodo =>
+            `<option data-idperiodo="${periodo.idPeriodo}" value="${escaparHtml(periodo.periodo.trim())}"></option>`
+        ).join("");
+    } catch (error) {
+        mostrarError(error.message || "No se pudieron cargar los alumnos y períodos.");
+    }
+}
+
+async function validarRespuestaApi(respuesta) {
+    if (!respuesta.ok) {
+        throw new Error(await respuesta.text() || `Error HTTP ${respuesta.status}.`);
+    }
+    return respuesta;
+}
+
+async function guardarMatricula() {
+    const matricula = {
+        idAlumno: obtenerIdAlumnoMatricula(),
+        idPeriodo: obtenerIdPeriodoMatricula(),
+        fecha: document.getElementById("txtFechaMatricula").value
+    };
+
+    if (!matricula.idAlumno) {
+        mostrarError("Seleccione un alumno válido de la lista.");
+        return;
+    }
+    if (!matricula.idPeriodo) {
+        mostrarError("Seleccione un período válido de la lista.");
+        return;
+    }
+
+    const url = accionMatricula === "modificar" ? `/api/Matriculas/${idMatriculaEdicion}` : "/api/Matriculas";
+    const metodo = accionMatricula === "modificar" ? "PUT" : "POST";
+    if (accionMatricula === "modificar") matricula.idMatricula = idMatriculaEdicion;
+
+    try {
+        const respuesta = await fetch(url, {
+            method: metodo,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(matricula)
+        });
+        if (!respuesta.ok) throw new Error(await respuesta.text() || "No se pudo guardar la matrícula.");
+        nuevoMatricula();
+        mostrarExito("Matrícula guardada correctamente.");
+        if (typeof window.listarMatriculas === "function") {
+            await window.listarMatriculas(document.getElementById("txtBuscarMatricula")?.value || "");
+        }
+    } catch (error) {
+        mostrarError(error.message || "No se pudo guardar la matrícula.");
+    }
+}
+
+function obtenerIdAlumnoMatricula() {
+    const valor = document.getElementById("txtAlumnoMatricula").value.trim();
+    const opcion = Array.from(document.getElementById("dlsAlumnos").options)
+        .find(item => item.value.trim() === valor);
+    return Number(opcion?.dataset.idalumno || 0);
+}
+
+function obtenerIdPeriodoMatricula() {
+    const valor = document.getElementById("txtPeriodoMatricula").value.trim();
+    const opcion = Array.from(document.getElementById("dlsPeriodos").options)
+        .find(item => item.value.trim() === valor);
+    return Number(opcion?.dataset.idperiodo || 0);
+}
+
+function nuevoMatricula() {
+    accionMatricula = "nuevo";
+    idMatriculaEdicion = 0;
+    document.getElementById("txtAlumnoMatricula").value = "";
+    document.getElementById("txtPeriodoMatricula").value = "";
+    document.getElementById("txtFechaMatricula").value = "";
+    formActivo = "";
+}
+
+function modificarMatricula(matricula) {
+    accionMatricula = "modificar";
+    idMatriculaEdicion = matricula.idMatricula;
+    document.getElementById("txtAlumnoMatricula").value = matricula.alumno?.nombre?.trim() || "";
+    document.getElementById("txtPeriodoMatricula").value = matricula.periodo?.periodo?.trim() || "";
+    document.getElementById("txtFechaMatricula").value = String(matricula.fecha || "").slice(0, 10);
+}
+</script>

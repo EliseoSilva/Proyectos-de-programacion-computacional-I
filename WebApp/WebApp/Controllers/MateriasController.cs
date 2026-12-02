@@ -2,97 +2,94 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WebApp.Models;
 
-[Route("api/[controller]")]
+namespace WebApp.Controllers;
+
 [ApiController]
+[Route("api/[controller]")]
 public class MateriasController : ControllerBase
 {
     private readonly MyDbContext _context;
+
     public MateriasController(MyDbContext context)
     {
         _context = context;
     }
 
-    // GET: api/Materia
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Materia>>> GetMateria()
+    public async Task<ActionResult<IEnumerable<Materia>>> GetMaterias()
     {
-        return await _context.Materia.ToListAsync();
+        return await _context.Materias.AsNoTracking().ToListAsync();
     }
 
-    // GET: api/Materia/5
     [HttpGet("buscar")]
-    public async Task<ActionResult<Materia>> GetMateria(int idmateria)
+    public async Task<ActionResult<IEnumerable<Materia>>> BuscarMateria([FromQuery] MateriaBusquedaParametros parametros)
     {
-        var materia = await _context.Materia.FindAsync(idmateria);
+        var consulta = _context.Materias.AsNoTracking();
+        var buscar = parametros.buscar?.Trim();
 
-        if (materia == null)
+        if (!string.IsNullOrWhiteSpace(buscar))
+        {
+            consulta = consulta.Where(materia =>
+                materia.nombre.Contains(buscar) || materia.codigo.ToString().Contains(buscar));
+        }
+
+        return await consulta.ToListAsync();
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<Materia>> GetMateria(int id)
+    {
+        var materia = await _context.Materias.AsNoTracking().FirstOrDefaultAsync(m => m.idMateria == id);
+        if (materia is null)
         {
             return NotFound();
         }
 
-        return materia;
+        return Ok(materia);
     }
 
-    // PUT: api/Materia/5
-    // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-    [HttpPut("{idalumno}")]
-    public async Task<IActionResult> PutMateria(int? idalumno, Materia materia)
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<Materia>> PutMateria(int id, Materia materia)
     {
-        if (idalumno != materia.idMateria)
+        if (id != materia.idMateria)
         {
             return BadRequest();
         }
 
-        _context.Entry(materia).State = EntityState.Modified;
-
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            if (!MateriaExists(idalumno))
-            {
-                return NotFound();
-            }
-            else
-            {
-                throw;
-            }
-        }
-
-        return NoContent();
-    }
-
-    // POST: api/Materia
-    // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-    [HttpPost]
-    public async Task<ActionResult<Materia>> PostMateria(Materia materia)
-    {
-        _context.Materia.Add(materia);
-        await _context.SaveChangesAsync();
-
-        return CreatedAtAction("GetMateria", new { idalumno = materia.idMateria }, materia);
-    }
-
-    // DELETE: api/Materia/5
-    [HttpDelete("{idalumno}")]
-    public async Task<IActionResult> DeleteMateria(int? idalumno)
-    {
-        var materia = await _context.Materia.FindAsync(idalumno);
-        if (materia == null)
+        var existente = await _context.Materias.FindAsync(id);
+        if (existente is null)
         {
             return NotFound();
         }
 
-        _context.Materia.Remove(materia);
-        await _context.SaveChangesAsync();
+        existente.codigo = materia.codigo;
+        existente.nombre = materia.nombre;
+        existente.uv = materia.uv;
 
-        return NoContent();
+        await _context.SaveChangesAsync();
+        return Ok(existente);
     }
 
-    private bool MateriaExists(int? idalumno)
+    [HttpPost]
+    public async Task<ActionResult<Materia>> PostMateria(Materia materia)
     {
-        return _context.Materia.Any(e => e.idMateria == idalumno);
+        _context.Materias.Add(materia);
+        await _context.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetMateria), new { id = materia.idMateria }, materia);
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteMateria(int id)
+    {
+        var materia = await _context.Materias.FindAsync(id);
+        if (materia is null)
+        {
+            return NotFound();
+        }
+
+        _context.Materias.Remove(materia);
+        await _context.SaveChangesAsync();
+        return NoContent();
     }
 }
