@@ -1,6 +1,7 @@
 ﻿
 using Comunidad_Conecta_Formularios_Web.Data;
 using Comunidad_Conecta_Formularios_Web.Models.EntidadesBD;
+using Comunidad_Conecta_Formularios_Web.Servicios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -56,9 +57,14 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     TieneAyudaRelacionada = o.Ayuda.Any(),
 
                     TieneAyudaActiva = o.Ayuda.Any(a =>
-                        a.Estado == "En Proceso")
+                        a.Estado == EstadosDominio.Ayuda.EnProceso)
                 })
                 .ToListAsync();
+
+            ofertas.ForEach(o => o.Estado = EstadosDominio.Mostrar(
+                o.Estado,
+                EstadosDominio.Oferta.Todos,
+                EstadosDominio.Oferta.Disponible));
 
             return Ok(ofertas);
         }
@@ -145,7 +151,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     TieneAyudaRelacionada = o.Ayuda.Any(),
 
                     TieneAyudaActiva = o.Ayuda.Any(a =>
-                        a.Estado == "En Proceso")
+                        a.Estado == EstadosDominio.Ayuda.EnProceso)
                 })
                 .FirstOrDefaultAsync();
 
@@ -174,12 +180,12 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             {
                 IdUsuario = datos.IdUsuario,
                 IdCategoria = datos.IdCategoria,
-                IdUbicacion = datos.IdUbicacion,
+                IdUbicacion = datos.IdUbicacion is > 0 ? datos.IdUbicacion : null,
                 Titulo = datos.Titulo.Trim(),
                 Descripcion = datos.Descripcion.Trim(),
                 FechaPublicacion =
                     datos.FechaPublicacion ?? DateTime.Now,
-                Estado = "Disponible"
+                Estado = EstadosDominio.Oferta.Disponible
             };
 
             _context.OfertasAyuda.Add(oferta);
@@ -250,7 +256,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
 
             oferta.IdUsuario = datos.IdUsuario;
             oferta.IdCategoria = datos.IdCategoria;
-            oferta.IdUbicacion = datos.IdUbicacion;
+            oferta.IdUbicacion = datos.IdUbicacion is > 0 ? datos.IdUbicacion : null;
             oferta.Titulo = datos.Titulo.Trim();
             oferta.Descripcion = datos.Descripcion.Trim();
             oferta.FechaPublicacion =
@@ -354,12 +360,19 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 return "Selecciona una categoría activa.";
             }
 
-            if (datos.IdUbicacion <= 0 ||
+            if (datos.IdUbicacion is > 0 &&
                 !await _context.Ubicaciones.AnyAsync(
                     u => u.IdUbicacion == datos.IdUbicacion))
             {
-                return "Selecciona una ubicación válida.";
+                return "La ubicación seleccionada no existe.";
             }
+
+            if (datos.FechaPublicacion.HasValue &&
+                datos.FechaPublicacion.Value.Date > DateTime.Today)
+            {
+                return "La fecha de publicación no puede ser posterior a hoy.";
+            }
+
             return null;
         }
     }
@@ -371,14 +384,14 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
 
         public int IdCategoria { get; set; }
 
-        public int IdUbicacion { get; set; }
+        public int? IdUbicacion { get; set; }
 
-        [Required]
-        [StringLength(100)]
+        [Required(ErrorMessage = "El título es obligatorio.")]
+        [StringLength(100, ErrorMessage = "El título no puede superar los 100 caracteres.")]
         public string Titulo { get; set; } = string.Empty;
 
-        [Required]
-        [StringLength(500)]
+        [Required(ErrorMessage = "La descripción es obligatoria.")]
+        [StringLength(500, ErrorMessage = "La descripción no puede superar los 500 caracteres.")]
         public string Descripcion { get; set; } = string.Empty;
 
         public DateTime? FechaPublicacion { get; set; }

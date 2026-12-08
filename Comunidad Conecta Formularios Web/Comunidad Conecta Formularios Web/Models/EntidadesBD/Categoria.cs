@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Comunidad_Conecta_Formularios_Web.Models.EntidadesBD;
 
 [Table("CATEGORIAS")]
+[Index("Nombre", Name = "UX_Categorias_Nombre", IsUnique = true)]
 public partial class Categoria
 {
     [Key]

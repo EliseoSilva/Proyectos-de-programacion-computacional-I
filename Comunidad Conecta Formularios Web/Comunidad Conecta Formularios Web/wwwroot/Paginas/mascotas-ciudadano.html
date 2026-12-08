@@ -2,9 +2,23 @@
 <html lang="es">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#172d50"><title>Mascotas | Comunidad Conecta</title>
 <link rel="stylesheet" href="/css/estilos.css"><link rel="stylesheet" href="/css/inicio.css"><link rel="stylesheet" href="/css/ciudadano-modulos.css">
-<link rel="stylesheet" href="/css/mascotas-ciudadano.css"></head>
+<link rel="stylesheet" href="/css/mascotas-ciudadano.css">
+    <link rel="stylesheet" href="/css/tema.css" id="estilosTemaGlobal">
+    <link rel="stylesheet" href="/css/interfaz.css">
+    <script src="/js/interfaz.js"></script>
+</head>
 <body class="pagina-inicio pagina-ciudadano pagina-ciudadano-mascotas">
-<aside class="barra-lateral"><a href="/paginas/inicio-ciudadano.html" class="marca"><span class="marca-icono">CC</span><span class="marca-texto"><strong>Comunidad</strong><strong>Conecta<span class="punto">.</span></strong></span></a><p class="menu-titulo">MI ESPACIO</p><nav class="navegacion"><a href="/paginas/inicio-ciudadano.html" class="enlace-menu"><span>⌂</span> Inicio</a><a href="/paginas/solicitar-ayuda.html" class="enlace-menu"><span>▤</span> Solicitar ayuda</a><a href="/paginas/ofrecer-ayuda-ciudadano.html" class="enlace-menu"><span>✚</span> Ofrecer ayuda</a><a href="/paginas/donaciones-ciudadano.html" class="enlace-menu"><span>♡</span> Donaciones</a><a href="/paginas/mascotas-ciudadano.html" class="enlace-menu activo" aria-current="page"><span>♧</span> Mascotas</a><a href="/paginas/actividades-ciudadano.html" class="enlace-menu"><span>▦</span> Actividades</a><a href="/paginas/perfil.html" class="enlace-menu"><span>♙</span> Mi perfil</a></nav><div class="lateral-inferior"><div class="ayuda-card"><strong>Ayudemos a reunirlos</strong><p>Comparte información útil y respetuosa sobre mascotas.</p></div><a href="/" id="btnCerrarSesion" class="enlace-menu enlace-salir"><span>↪</span> Cerrar sesión</a></div></aside>
+<aside class="barra-lateral"><a href="/paginas/inicio-ciudadano.html" class="marca"><span class="marca-icono">CC</span><span class="marca-texto"><strong>Comunidad</strong><strong>Conecta<span class="punto">.</span></strong></span></a><p class="menu-titulo">MI ESPACIO</p>        <nav class="navegacion" aria-label="Menú principal">
+            <a href="/paginas/inicio-ciudadano.html" class="enlace-menu"><span aria-hidden="true">⌂</span> Inicio</a>
+            <a href="/paginas/oportunidades.html" class="enlace-menu"><span aria-hidden="true">✦</span> Para mí</a>
+            <a href="/paginas/solicitar-ayuda.html" class="enlace-menu"><span aria-hidden="true">▤</span> Solicitar ayuda</a>
+            <a href="/paginas/ofrecer-ayuda-ciudadano.html" class="enlace-menu"><span aria-hidden="true">✚</span> Ofrecer ayuda</a>
+            <a href="/paginas/donaciones-ciudadano.html" class="enlace-menu"><span aria-hidden="true">♡</span> Donaciones</a>
+            <a href="/paginas/reportes-ciudadano.html" class="enlace-menu"><span aria-hidden="true">⚑</span> Reportar problema</a>
+            <a href="/paginas/mascotas-ciudadano.html" class="enlace-menu activo" aria-current="page"><span aria-hidden="true">♧</span> Mascotas</a>
+            <a href="/paginas/actividades-ciudadano.html" class="enlace-menu"><span aria-hidden="true">▦</span> Actividades</a>
+            <a href="/paginas/perfil.html" class="enlace-menu"><span aria-hidden="true">◉</span> Mi perfil</a>
+        </nav><div class="lateral-inferior"><div class="ayuda-card"><strong>Ayudemos a reunirlos</strong><p>Comparte información útil y respetuosa sobre mascotas.</p></div><a href="/" id="btnCerrarSesion" class="enlace-menu enlace-salir"><span>↪</span> Cerrar sesión</a></div></aside>
 <main class="zona-principal"><header class="barra-superior"><div><p class="miga">COMUNIDAD / PARTICIPACIÓN</p><h1>Mascotas perdidas y encontradas</h1></div><a href="/paginas/perfil.html" class="perfil enlace-perfil"><div class="avatar">CC</div><div class="perfil-info"><strong>Mi cuenta</strong><span>Ver mi perfil</span></div></a></header>
 <section class="cm-contenido"><div class="cm-intro"><div><span class="cm-etiqueta">CUIDAR TAMBIÉN ES CONECTAR</span><h2>Ayuda a proteger a las mascotas</h2><p>Consulta los reportes comunitarios y publica un aviso si perdiste, encontraste o buscas dar en adopción una mascota.</p></div><button class="cm-btn" id="btnNueva">+ Publicar reporte</button></div>
 <section class="cm-resumen"><article><span>Reportes visibles</span><strong id="total">0</strong></article><article><span>Perdidas</span><strong id="perdidas">0</strong></article><article><span>Encontradas / adopción</span><strong id="encontradas">0</strong></article></section>

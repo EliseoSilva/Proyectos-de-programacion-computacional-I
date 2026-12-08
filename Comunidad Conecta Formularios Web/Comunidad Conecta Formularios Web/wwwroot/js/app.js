@@ -4,6 +4,16 @@ const btnMostrar = document.getElementById("btnMostrar");
 const mensaje = document.getElementById("mensaje");
 const campoCorreo = document.getElementById("correo");
 
+// Informar por qué se volvió al inicio de sesión.
+const motivoSesion = new URLSearchParams(window.location.search).get("sesion");
+
+if (motivoSesion === "expirada" || motivoSesion === "requerida") {
+    mensaje.style.color = "#8a4a14";
+    mensaje.textContent = motivoSesion === "expirada"
+        ? "Tu sesión terminó o tu cuenta cambió de permisos. Inicia sesión nuevamente."
+        : "Inicia sesión para continuar.";
+}
+
 // Mostrar u ocultar la contraseña.
 btnMostrar.addEventListener("click", () => {
     const mostrar = campoContrasena.type === "password";
@@ -36,7 +46,14 @@ formulario.addEventListener("submit", async (evento) => {
             })
         });
 
-        const resultado = await respuesta.json();
+        const texto = await respuesta.text();
+        let resultado = {};
+
+        try {
+            resultado = texto ? JSON.parse(texto) : {};
+        } catch {
+            resultado = {};
+        }
 
         if (!respuesta.ok) {
             throw new Error(

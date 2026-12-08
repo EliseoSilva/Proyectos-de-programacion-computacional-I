@@ -254,11 +254,6 @@
 
 /* Formulario modal */
 
-.modal {
-    border-radius: 15px;
-    box-shadow: 0 20px 60px rgba(12, 27, 48, 0.2);
-}
-
 .modal-cabecera {
     margin-bottom: 27px;
 }
@@ -347,10 +342,6 @@
 }
 
 @media (max-width: 480px) {
-
-    .modal {
-        padding: 20px;
-    }
 
     .modal-acciones {
         flex-direction: column-reverse;

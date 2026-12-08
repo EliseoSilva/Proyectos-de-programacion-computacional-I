@@ -3,6 +3,7 @@ using System.Text;
 using System.Net.Mail;
 using Comunidad_Conecta_Formularios_Web.Data;
 using Comunidad_Conecta_Formularios_Web.Models;
+using Comunidad_Conecta_Formularios_Web.Servicios;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -179,7 +180,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
 
             // Un administrador no puede cambiar su propio rol.
             if (idActual == id &&
-                datos.rol.Trim() != usuario.rol)
+                SeguridadSesion.NormalizarRol(datos.rol) != SeguridadSesion.NormalizarRol(usuario.rol))
             {
                 return Conflict(new
                 {
@@ -202,17 +203,40 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 });
             }
 
+            var departamento = await CatalogosServicio.ResolverDepartamentoAsync(
+                _scaffoldContext,
+                datos.departamento);
+
+            if (!departamento.EsValido)
+            {
+                return BadRequest(new
+                {
+                    mensaje = "Selecciona un departamento del catálogo."
+                });
+            }
+
+            var fotoSolicitada = NormalizarOpcional(datos.foto);
+
+            if (fotoSolicitada != null &&
+                !string.Equals(fotoSolicitada, usuario.foto, StringComparison.Ordinal))
+            {
+                return BadRequest(new
+                {
+                    mensaje = "La fotografía solo puede cambiarla la persona usuaria desde su perfil. Para quitarla, deja el campo vacío."
+                });
+            }
+
             usuario.nombres = datos.nombres.Trim();
             usuario.apellidos = datos.apellidos.Trim();
             usuario.correo = correo;
 
             usuario.telefono = NormalizarOpcional(datos.telefono);
-            usuario.departamento = NormalizarOpcional(datos.departamento);
+            usuario.departamento = departamento.Nombre;
             usuario.direccion = NormalizarOpcional(datos.direccion);
             usuario.biografia = NormalizarOpcional(datos.biografia);
-            usuario.foto = NormalizarOpcional(datos.foto);
+            usuario.foto = fotoSolicitada;
 
-            usuario.rol = datos.rol.Trim();
+            usuario.rol = SeguridadSesion.NormalizarRol(datos.rol);
 
             try
             {
@@ -325,6 +349,12 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 referencias.Add("Donaciones");
             }
 
+            if (await _scaffoldContext.Donaciones
+                .AnyAsync(x => x.IdUsuarioReceptor == id))
+            {
+                referencias.Add("Donaciones recibidas");
+            }
+
             if (await _scaffoldContext.Mascotas
                 .AnyAsync(x => x.IdUsuario == id))
             {
@@ -409,10 +439,6 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 ? null
                 : datos.biografia.Trim();
 
-            var foto = string.IsNullOrWhiteSpace(datos.foto)
-                ? null
-                : datos.foto.Trim();
-
             // Validar campos obligatorios
             if (string.IsNullOrWhiteSpace(nombres) ||
                 string.IsNullOrWhiteSpace(apellidos) ||
@@ -494,11 +520,15 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             }
 
             // Validar campos opcionales
-            if (departamento?.Length > 100)
+            var departamentoCatalogo = await CatalogosServicio.ResolverDepartamentoAsync(
+                _scaffoldContext,
+                departamento);
+
+            if (!departamentoCatalogo.EsValido)
             {
                 return BadRequest(new
                 {
-                    mensaje = "El departamento no puede superar los 100 caracteres."
+                    mensaje = "Selecciona un departamento del catálogo."
                 });
             }
 
@@ -515,14 +545,6 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 return BadRequest(new
                 {
                     mensaje = "La biografía no puede superar los 1000 caracteres."
-                });
-            }
-
-            if (foto?.Length > 255)
-            {
-                return BadRequest(new
-                {
-                    mensaje = "La ruta de la fotografía no puede superar los 255 caracteres."
                 });
             }
 
@@ -549,10 +571,12 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 contrasena = BCrypt.Net.BCrypt.HashPassword(contrasena),
 
                 telefono = telefono,
-                departamento = departamento,
+                departamento = departamentoCatalogo.Nombre,
                 direccion = direccion,
                 biografia = biografia,
-                foto = foto,
+
+                // La fotografía se carga después desde el perfil.
+                foto = null,
 
                 // El usuario no puede elegir su propio rol.
                 rol = "Ciudadano",
@@ -637,8 +661,18 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 return "Introduce un correo electrónico válido.";
             }
 
-            if (telefono?.Trim().Length > 15)
-                return "El teléfono no puede superar los 15 caracteres.";
+            if (!string.IsNullOrWhiteSpace(telefono))
+            {
+                var telefonoLimpio = telefono.Trim();
+
+                if (telefonoLimpio.Length < 8 ||
+                    telefonoLimpio.Length > 15 ||
+                    !telefonoLimpio.Any(char.IsDigit) ||
+                    !telefonoLimpio.All(c => char.IsDigit(c) || "+() -".Contains(c)))
+                {
+                    return "Introduce un teléfono válido de entre 8 y 15 caracteres.";
+                }
+            }
 
             if (departamento?.Trim().Length > 100)
                 return "El departamento no puede superar los 100 caracteres.";

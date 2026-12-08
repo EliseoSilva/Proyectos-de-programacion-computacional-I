@@ -740,9 +740,11 @@ async function eliminarMascota(id) {
 
     if (!mascota) return;
 
-    const confirmar = confirm(
-        `¿Deseas eliminar el reporte de "${mascota.nombre || "esta mascota"}"?`
-    );
+    const confirmar = await Modales.confirmar({
+        titulo: "¿Eliminar el reporte?",
+        mensaje: `Se eliminará el reporte de «${mascota.nombre || "esta mascota"}».`,
+        textoConfirmar: "Eliminar reporte"
+    });
 
     if (!confirmar) return;
 

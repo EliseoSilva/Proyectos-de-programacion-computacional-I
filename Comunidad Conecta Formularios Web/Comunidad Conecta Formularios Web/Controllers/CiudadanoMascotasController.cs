@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Comunidad_Conecta_Formularios_Web.Data;
 using Comunidad_Conecta_Formularios_Web.Models.EntidadesBD;
+using Comunidad_Conecta_Formularios_Web.Servicios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,11 +17,6 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
         private const long MaximoFotoBytes = 5 * 1024 * 1024;
         private readonly ComunidadConectaScaffoldContext _context;
         private readonly IWebHostEnvironment _environment;
-
-        private static readonly HashSet<string> EstadosPermitidos = new(StringComparer.OrdinalIgnoreCase)
-        {
-            "Perdida", "Encontrada", "En adopción"
-        };
 
         public CiudadanoMascotasController(
             ComunidadConectaScaffoldContext context,
@@ -55,6 +51,11 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 })
                 .ToListAsync();
 
+            mascotas.ForEach(m => m.Estado = EstadosDominio.Mostrar(
+                m.Estado,
+                EstadosDominio.Mascota.Todos,
+                EstadosDominio.Mascota.Perdida));
+
             return Ok(mascotas);
         }
 
@@ -79,7 +80,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 Color = Limpiar(datos.Color),
                 Descripcion = Limpiar(datos.Descripcion),
                 Foto = null,
-                Estado = string.IsNullOrWhiteSpace(datos.Estado) ? "Perdida" : datos.Estado.Trim(),
+                Estado = EstadosDominio.Canonico(datos.Estado, EstadosDominio.Mascota.Todos) ?? EstadosDominio.Mascota.Perdida,
                 FechaReporte = DateTime.Now
             };
 
@@ -118,7 +119,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             mascota.Raza = Limpiar(datos.Raza);
             mascota.Color = Limpiar(datos.Color);
             mascota.Descripcion = Limpiar(datos.Descripcion);
-            mascota.Estado = string.IsNullOrWhiteSpace(datos.Estado) ? mascota.Estado : datos.Estado.Trim();
+            mascota.Estado = EstadosDominio.Canonico(datos.Estado, EstadosDominio.Mascota.Todos) ?? mascota.Estado;
 
             try
             {
@@ -159,6 +160,8 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
 
         [HttpPost("{id:int}/foto")]
         [Consumes("multipart/form-data")]
+        [RequestSizeLimit(5_500_000)]
+        [RequestFormLimits(MultipartBodyLengthLimit = 5_500_000)]
         public async Task<IActionResult> SubirFoto(int id, [FromForm] IFormFile? archivo)
         {
             if (!ObtenerIdUsuario(out int idUsuario)) return Unauthorized();
@@ -216,7 +219,15 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             var fotoAnterior = mascota.Foto;
             mascota.Foto = null;
 
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                return Conflict(new { mensaje = "No se pudo quitar la fotografía." });
+            }
+
             await EliminarFotoSiNoEstaEnUsoAsync(fotoAnterior, id);
 
             return Ok(new { mensaje = "Fotografía eliminada correctamente." });
@@ -237,8 +248,12 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             if (datos.Color?.Trim().Length > 50) return "El color no puede superar los 50 caracteres.";
             if (datos.Descripcion?.Trim().Length > 500) return "La descripción no puede superar los 500 caracteres.";
 
-            var estado = string.IsNullOrWhiteSpace(datos.Estado) ? "Perdida" : datos.Estado.Trim();
-            if (!EstadosPermitidos.Contains(estado)) return "Selecciona un estado válido.";
+            if (!string.IsNullOrWhiteSpace(datos.Estado) &&
+                EstadosDominio.Canonico(datos.Estado, EstadosDominio.Mascota.Todos) == null)
+            {
+                return "Selecciona un estado válido.";
+            }
+
             return null;
         }
 

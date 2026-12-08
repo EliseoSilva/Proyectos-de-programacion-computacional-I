@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Comunidad_Conecta_Formularios_Web.Models.EntidadesBD;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +17,8 @@ public partial class ComunidadConectaScaffoldContext : DbContext
     public virtual DbSet<Ayuda> Ayudas { get; set; }
 
     public virtual DbSet<Categoria> Categorias { get; set; }
+
+    public virtual DbSet<Departamento> Departamentos { get; set; }
 
     public virtual DbSet<Donacione> Donaciones { get; set; }
 
@@ -55,7 +57,7 @@ public partial class ComunidadConectaScaffoldContext : DbContext
         {
             entity.HasKey(e => e.IdAyuda).HasName("PK__AYUDAS__7CD934E8D5472D77");
 
-            entity.Property(e => e.Estado).HasDefaultValue("En Proceso");
+            entity.Property(e => e.Estado).HasDefaultValue("En proceso");
             entity.Property(e => e.Fecha).HasDefaultValueSql("(getdate())");
 
             entity.HasOne(d => d.IdOfertaNavigation).WithMany(p => p.Ayuda).HasConstraintName("FK__AYUDAS__id_ofert__7B5B524B");
@@ -70,6 +72,12 @@ public partial class ComunidadConectaScaffoldContext : DbContext
             entity.Property(e => e.Estado).HasDefaultValue(true);
         });
 
+        modelBuilder.Entity<Departamento>(entity =>
+        {
+            entity.HasKey(e => e.IdDepartamento);
+            entity.HasIndex(e => e.Nombre).IsUnique().HasDatabaseName("UQ_DEPARTAMENTOS_Nombre");
+        });
+
         modelBuilder.Entity<Donacione>(entity =>
         {
             entity.HasKey(e => e.IdDonacion).HasName("PK__DONACION__931F75CC5B06B7D2");
@@ -77,11 +85,25 @@ public partial class ComunidadConectaScaffoldContext : DbContext
             entity.Property(e => e.Estado).HasDefaultValue("Disponible");
             entity.Property(e => e.FechaPublicacion).HasDefaultValueSql("(getdate())");
 
+            entity.HasIndex(e => new { e.IdUsuarioReceptor, e.Estado })
+                .HasDatabaseName("IX_Donaciones_Receptor_Estado")
+                .HasFilter("[id_usuario_receptor] IS NOT NULL");
+
             entity.HasOne(d => d.IdCategoriaNavigation).WithMany(p => p.Donaciones).HasConstraintName("FK__DONACIONE__id_ca__01142BA1");
 
             entity.HasOne(d => d.IdUbicacionNavigation).WithMany(p => p.Donaciones).HasConstraintName("FK__DONACIONE__id_ub__02084FDA");
 
-            entity.HasOne(d => d.IdUsuarioNavigation).WithMany(p => p.Donaciones).HasConstraintName("FK__DONACIONE__id_us__00200768");
+            entity.HasOne(d => d.IdUsuarioNavigation)
+                .WithMany(p => p.Donaciones)
+                .HasForeignKey(d => d.IdUsuario)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK__DONACIONE__id_us__00200768");
+
+            entity.HasOne(d => d.IdUsuarioReceptorNavigation)
+                .WithMany(p => p.DonacionesRecibidas)
+                .HasForeignKey(d => d.IdUsuarioReceptor)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_DONACIONES_USUARIO_RECEPTOR");
         });
 
         modelBuilder.Entity<Habilidade>(entity =>
@@ -93,7 +115,7 @@ public partial class ComunidadConectaScaffoldContext : DbContext
         {
             entity.HasKey(e => e.IdMascota).HasName("PK__MASCOTAS__6F037352EDBB69CB");
 
-            entity.Property(e => e.Estado).HasDefaultValue("Perdido");
+            entity.Property(e => e.Estado).HasDefaultValue("Perdida");
             entity.Property(e => e.FechaReporte).HasDefaultValueSql("(getdate())");
 
             entity.HasOne(d => d.IdUbicacionNavigation).WithMany(p => p.Mascota).HasConstraintName("FK__MASCOTAS__id_ubi__07C12930");
@@ -131,6 +153,11 @@ public partial class ComunidadConectaScaffoldContext : DbContext
         {
             entity.HasKey(e => e.IdParticipacion).HasName("PK__PARTICIP__E42D0FE014A7C0BC");
 
+            entity.HasIndex(e => new { e.IdActividad, e.IdUsuario })
+                .IsUnique()
+                .HasDatabaseName("UX_Participantes_Actividad_Usuario")
+                .HasFilter("[id_actividad] IS NOT NULL AND [id_usuario] IS NOT NULL");
+
             entity.Property(e => e.Estado).HasDefaultValue("Inscrito");
             entity.Property(e => e.FechaRegistro).HasDefaultValueSql("(getdate())");
 
@@ -157,11 +184,13 @@ public partial class ComunidadConectaScaffoldContext : DbContext
         {
             entity.HasKey(e => e.IdSolicitud).HasName("PK__SOLICITU__5C0C31F310218F4E");
 
-            entity.Property(e => e.Estado).HasDefaultValue("Activa");
+            entity.Property(e => e.Estado).HasDefaultValue("Pendiente");
             entity.Property(e => e.FechaPublicacion).HasDefaultValueSql("(getdate())");
             entity.Property(e => e.Prioridad).HasDefaultValue("Media");
 
             entity.HasOne(d => d.IdCategoriaNavigation).WithMany(p => p.SolicitudesAyuda).HasConstraintName("FK__SOLICITUD__id_ca__6D0D32F4");
+
+            entity.HasOne(d => d.IdDepartamentoNavigation).WithMany(p => p.SolicitudesAyuda).HasForeignKey(d => d.IdDepartamento).HasConstraintName("FK_Solicitudes_Departamentos");
 
             entity.HasOne(d => d.IdUbicacionNavigation).WithMany(p => p.SolicitudesAyuda).HasConstraintName("FK__SOLICITUD__id_ub__6E01572D");
 

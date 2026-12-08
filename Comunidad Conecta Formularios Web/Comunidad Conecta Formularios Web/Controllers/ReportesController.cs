@@ -1,5 +1,6 @@
-﻿using Comunidad_Conecta_Formularios_Web.Data;
+using Comunidad_Conecta_Formularios_Web.Data;
 using Comunidad_Conecta_Formularios_Web.Models.EntidadesBD;
+using Comunidad_Conecta_Formularios_Web.Servicios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,14 +13,6 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
     public class ReportesController : ControllerBase
     {
         private readonly ComunidadConectaScaffoldContext _context;
-
-        private static readonly HashSet<string> EstadosPermitidos =
-            new(StringComparer.Ordinal)
-            {
-                "Pendiente",
-                "En seguimiento",
-                "Resuelto"
-            };
 
         public ReportesController(
             ComunidadConectaScaffoldContext context)
@@ -44,6 +37,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     Descripcion = r.Descripcion,
                     Estado = r.Estado ?? "Pendiente",
                     Fecha = r.Fecha,
+                    FechaResolucion = r.FechaResolucion,
 
                     Reportante = r.IdUsuarioNavigation != null
                         ? r.IdUsuarioNavigation.Nombres + " " +
@@ -60,6 +54,11 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                         : "Sin ubicación"
                 })
                 .ToListAsync();
+
+            reportes.ForEach(r => r.Estado = EstadosDominio.Mostrar(
+                r.Estado,
+                EstadosDominio.Reporte.Todos,
+                EstadosDominio.Reporte.Pendiente));
 
             return Ok(reportes);
         }
@@ -144,14 +143,20 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             if (error != null)
                 return BadRequest(new { mensaje = error });
 
+            var estadoNuevo = EstadosDominio.Canonico(datos.Estado, EstadosDominio.Reporte.Todos)
+                ?? EstadosDominio.Reporte.Pendiente;
+
             var reporte = new ReportesComunitario
             {
                 IdUsuario = datos.IdUsuario,
                 IdCategoria = datos.IdCategoria,
                 IdUbicacion = datos.IdUbicacion,
                 Descripcion = datos.Descripcion.Trim(),
-                Estado = datos.Estado.Trim(),
-                Fecha = datos.Fecha ?? DateTime.Now
+                Estado = estadoNuevo,
+                Fecha = datos.Fecha ?? DateTime.Now,
+                FechaResolucion = estadoNuevo == EstadosDominio.Reporte.Resuelto
+                    ? DateTime.Now
+                    : null
             };
 
             _context.ReportesComunitarios.Add(reporte);
@@ -212,8 +217,24 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             reporte.IdCategoria = datos.IdCategoria;
             reporte.IdUbicacion = datos.IdUbicacion;
             reporte.Descripcion = datos.Descripcion.Trim();
-            reporte.Estado = datos.Estado.Trim();
+            var estadoAnterior = EstadosDominio.Mostrar(
+                reporte.Estado,
+                EstadosDominio.Reporte.Todos,
+                EstadosDominio.Reporte.Pendiente);
+            var nuevoEstado = EstadosDominio.Canonico(datos.Estado, EstadosDominio.Reporte.Todos)
+                ?? EstadosDominio.Reporte.Pendiente;
+            reporte.Estado = nuevoEstado;
             reporte.Fecha = datos.Fecha ?? reporte.Fecha;
+
+            if (nuevoEstado == EstadosDominio.Reporte.Resuelto)
+            {
+                if (estadoAnterior != EstadosDominio.Reporte.Resuelto || reporte.FechaResolucion == null)
+                    reporte.FechaResolucion = DateTime.Now;
+            }
+            else
+            {
+                reporte.FechaResolucion = null;
+            }
 
             try
             {
@@ -300,10 +321,14 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 return "Selecciona una ubicación válida.";
             }
 
-            if (string.IsNullOrWhiteSpace(datos.Estado) ||
-                !EstadosPermitidos.Contains(datos.Estado.Trim()))
+            if (EstadosDominio.Canonico(datos.Estado, EstadosDominio.Reporte.Todos) == null)
             {
                 return "El estado seleccionado no es válido.";
+            }
+
+            if (datos.Fecha.HasValue && datos.Fecha.Value.Date > DateTime.Today)
+            {
+                return "La fecha del reporte no puede ser posterior a hoy.";
             }
 
             return null;
@@ -320,8 +345,9 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 IdCategoria = r.IdCategoria,
                 IdUbicacion = r.IdUbicacion,
                 Descripcion = r.Descripcion,
-                Estado = r.Estado ?? "Pendiente",
+                Estado = EstadosDominio.Mostrar(r.Estado, EstadosDominio.Reporte.Todos, EstadosDominio.Reporte.Pendiente),
                 Fecha = r.Fecha,
+                FechaResolucion = r.FechaResolucion,
 
                 Reportante = r.IdUsuarioNavigation != null
                     ? r.IdUsuarioNavigation.Nombres + " " +
@@ -379,6 +405,8 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
         public string Estado { get; set; } = string.Empty;
 
         public DateTime? Fecha { get; set; }
+
+        public DateTime? FechaResolucion { get; set; }
 
         public string Reportante { get; set; } = string.Empty;
 

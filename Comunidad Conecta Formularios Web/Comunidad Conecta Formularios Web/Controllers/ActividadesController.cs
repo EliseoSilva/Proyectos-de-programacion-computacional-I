@@ -1,5 +1,8 @@
-﻿using Comunidad_Conecta_Formularios_Web.Data;
+using System.ComponentModel.DataAnnotations;
+using System.Data;
+using Comunidad_Conecta_Formularios_Web.Data;
 using Comunidad_Conecta_Formularios_Web.Models.EntidadesBD;
+using Comunidad_Conecta_Formularios_Web.Servicios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,19 +14,13 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
     [Authorize(Roles = "Administrador")]
     public class ActividadesController : ControllerBase
     {
+        private const string Inscrito = EstadosDominio.Participacion.Inscrito;
+        private const string Asistio = EstadosDominio.Participacion.Asistio;
+        private const string Cancelado = EstadosDominio.Participacion.Cancelado;
+
         private readonly ComunidadConectaScaffoldContext _context;
 
-        private static readonly HashSet<string> EstadosPermitidos =
-            new(StringComparer.Ordinal)
-            {
-                "Programada",
-                "En curso",
-                "Finalizada",
-                "Cancelada"
-            };
-
-        public ActividadesController(
-            ComunidadConectaScaffoldContext context)
+        public ActividadesController(ComunidadConectaScaffoldContext context)
         {
             _context = context;
         }
@@ -46,25 +43,24 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     Fecha = a.Fecha,
                     Hora = a.Hora,
                     Cupos = a.Cupos,
-                    Estado = a.Estado ?? "Programada",
+                    Estado = a.Estado ?? EstadosDominio.Actividad.Programada,
 
                     Organizador = a.IdUsuarioNavigation != null
-                        ? a.IdUsuarioNavigation.Nombres + " " +
-                          a.IdUsuarioNavigation.Apellidos
+                        ? a.IdUsuarioNavigation.Nombres + " " + a.IdUsuarioNavigation.Apellidos
                         : "Usuario no disponible",
 
                     Ubicacion = a.IdUbicacionNavigation != null
-                        ? a.IdUbicacionNavigation.Direccion + ", " +
-                          (a.IdUbicacionNavigation.Departamento ?? "")
+                        ? a.IdUbicacionNavigation.Direccion + ", " + (a.IdUbicacionNavigation.Departamento ?? "")
                         : "Ubicación no disponible",
 
-                    ParticipantesRegistrados =
-                        a.ParticipantesActividads.Count(),
+                    ParticipantesRegistrados = a.ParticipantesActividads.Count(p =>
+                        p.Estado == null || p.Estado == Inscrito || p.Estado == Asistio),
 
-                    CuposDisponibles =
-                        a.Cupos - a.ParticipantesActividads.Count()
+                    Asistencias = a.ParticipantesActividads.Count(p => p.Estado == Asistio)
                 })
                 .ToListAsync();
+
+            actividades.ForEach(CompletarRespuesta);
 
             return Ok(actividades);
         }
@@ -123,16 +119,129 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 });
             }
 
-            var participantes = await _context.ParticipantesActividads
-                .CountAsync(p => p.IdActividad == id);
+            var participantes = await ContarParticipantesActivos(id);
 
             return Ok(MapearRespuesta(actividad, participantes));
         }
 
+        // GET: api/actividades/1/participantes
+        [HttpGet("{id:int}/participantes")]
+        public async Task<IActionResult> ObtenerParticipantes(int id)
+        {
+            var actividad = await _context.Actividades
+                .AsNoTracking()
+                .Where(a => a.IdActividad == id)
+                .Select(a => new { a.IdActividad, a.Titulo, a.Fecha, a.Cupos, a.Estado })
+                .FirstOrDefaultAsync();
+
+            if (actividad == null)
+                return NotFound(new { mensaje = "No se encontró la actividad." });
+
+            var participantes = await _context.ParticipantesActividads
+                .AsNoTracking()
+                .Where(p => p.IdActividad == id)
+                .OrderBy(p => p.FechaRegistro)
+                .Select(p => new ParticipanteActividadDto
+                {
+                    IdParticipacion = p.IdParticipacion,
+                    IdUsuario = p.IdUsuario,
+                    NombreCompleto = p.IdUsuarioNavigation != null
+                        ? p.IdUsuarioNavigation.Nombres + " " + p.IdUsuarioNavigation.Apellidos
+                        : "Usuario no disponible",
+                    Correo = p.IdUsuarioNavigation != null ? p.IdUsuarioNavigation.Correo : null,
+                    Departamento = p.IdUsuarioNavigation != null ? p.IdUsuarioNavigation.Departamento : null,
+                    FechaRegistro = p.FechaRegistro,
+                    Estado = p.Estado ?? Inscrito
+                })
+                .ToListAsync();
+
+            participantes.ForEach(p => p.Estado = EstadosDominio.Mostrar(
+                p.Estado,
+                EstadosDominio.Participacion.Todos,
+                Inscrito));
+
+            return Ok(new
+            {
+                actividad = new
+                {
+                    idActividad = actividad.IdActividad,
+                    titulo = actividad.Titulo,
+                    fecha = actividad.Fecha,
+                    cupos = actividad.Cupos,
+                    estado = EstadosDominio.Mostrar(actividad.Estado, EstadosDominio.Actividad.Todos, EstadosDominio.Actividad.Programada)
+                },
+                participantes
+            });
+        }
+
+        // PUT: api/actividades/1/participantes/5
+        [HttpPut("{id:int}/participantes/{idParticipacion:int}")]
+        public async Task<IActionResult> ActualizarParticipacion(
+            int id,
+            int idParticipacion,
+            [FromBody] ParticipacionEstadoDto datos)
+        {
+            var nuevoEstado = EstadosDominio.Canonico(datos.Estado, EstadosDominio.Participacion.Todos);
+
+            if (nuevoEstado == null)
+                return BadRequest(new { mensaje = "Selecciona un estado de participación válido." });
+
+            var actividad = await _context.Actividades
+                .FirstOrDefaultAsync(a => a.IdActividad == id);
+
+            if (actividad == null)
+                return NotFound(new { mensaje = "No se encontró la actividad." });
+
+            var participacion = await _context.ParticipantesActividads
+                .FirstOrDefaultAsync(p => p.IdParticipacion == idParticipacion && p.IdActividad == id);
+
+            if (participacion == null)
+                return NotFound(new { mensaje = "No se encontró la inscripción en esta actividad." });
+
+            var estadoActual = EstadosDominio.Mostrar(participacion.Estado, EstadosDominio.Participacion.Todos, Inscrito);
+
+            if (estadoActual == nuevoEstado)
+                return Ok(new { mensaje = "La participación ya tenía ese estado." });
+
+            if (nuevoEstado == Asistio && actividad.Fecha > DateOnly.FromDateTime(DateTime.Today))
+            {
+                return Conflict(new
+                {
+                    mensaje = "La asistencia solo puede registrarse el día de la actividad o después."
+                });
+            }
+
+            // Igual que en la inscripción ciudadana: el conteo de cupos y el cambio
+            // se hacen en una transacción serializable para no exceder el cupo.
+            await using var transaccion = await _context.Database
+                .BeginTransactionAsync(IsolationLevel.Serializable);
+
+            if (estadoActual == Cancelado && nuevoEstado != Cancelado)
+            {
+                var ocupados = await ContarParticipantesActivos(id);
+
+                if (ocupados >= actividad.Cupos)
+                    return Conflict(new { mensaje = "La actividad no tiene cupos disponibles para reactivar la inscripción." });
+            }
+
+            participacion.Estado = nuevoEstado;
+
+            try
+            {
+                await _context.SaveChangesAsync();
+                await transaccion.CommitAsync();
+            }
+            catch (DbUpdateException)
+            {
+                return Conflict(new { mensaje = "No se pudo actualizar la participación." });
+            }
+
+            return Ok(new { mensaje = $"Participación actualizada a {nuevoEstado}." });
+        }
+
         // POST: api/actividades
         [HttpPost]
-        public async Task<IActionResult> CrearActividad(
-            [FromBody] ActividadGuardarDto datos)
+        public async Task<IActionResult> CrearActividad([FromBody] ActividadGuardarDto datos)
         {
             var error = await ValidarDatos(datos);
 
@@ -148,7 +257,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 Fecha = datos.Fecha!.Value,
                 Hora = datos.Hora!.Value,
                 Cupos = datos.Cupos,
-                Estado = datos.Estado.Trim()
+                Estado = EstadosDominio.Canonico(datos.Estado, EstadosDominio.Actividad.Todos)
             };
 
             _context.Actividades.Add(actividad);
@@ -165,13 +274,8 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 });
             }
 
-            await _context.Entry(actividad)
-                .Reference(a => a.IdUsuarioNavigation)
-                .LoadAsync();
-
-            await _context.Entry(actividad)
-                .Reference(a => a.IdUbicacionNavigation)
-                .LoadAsync();
+            await _context.Entry(actividad).Reference(a => a.IdUsuarioNavigation).LoadAsync();
+            await _context.Entry(actividad).Reference(a => a.IdUbicacionNavigation).LoadAsync();
 
             return CreatedAtAction(
                 nameof(ObtenerPorId),
@@ -181,9 +285,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
 
         // PUT: api/actividades/1
         [HttpPut("{id:int}")]
-        public async Task<IActionResult> ActualizarActividad(
-            int id,
-            [FromBody] ActividadGuardarDto datos)
+        public async Task<IActionResult> ActualizarActividad(int id, [FromBody] ActividadGuardarDto datos)
         {
             var actividad = await _context.Actividades
                 .FirstOrDefaultAsync(a => a.IdActividad == id);
@@ -201,8 +303,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             if (error != null)
                 return BadRequest(new { mensaje = error });
 
-            var participantes = await _context.ParticipantesActividads
-                .CountAsync(p => p.IdActividad == id);
+            var participantes = await ContarParticipantesActivos(id);
 
             if (datos.Cupos < participantes)
             {
@@ -219,7 +320,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             actividad.Fecha = datos.Fecha!.Value;
             actividad.Hora = datos.Hora!.Value;
             actividad.Cupos = datos.Cupos;
-            actividad.Estado = datos.Estado.Trim();
+            actividad.Estado = EstadosDominio.Canonico(datos.Estado, EstadosDominio.Actividad.Todos);
 
             try
             {
@@ -263,7 +364,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             {
                 return Conflict(new
                 {
-                    mensaje = $"No se puede eliminar esta actividad porque tiene {participantes} participante(s) registrado(s)."
+                    mensaje = $"No se puede eliminar esta actividad porque tiene {participantes} inscripción(es) en su historial. Puedes marcarla como Cancelada."
                 });
             }
 
@@ -287,9 +388,14 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             });
         }
 
-        // Validación de datos y relaciones
-        private async Task<string?> ValidarDatos(
-            ActividadGuardarDto datos)
+        private Task<int> ContarParticipantesActivos(int idActividad)
+        {
+            return _context.ParticipantesActividads.CountAsync(p =>
+                p.IdActividad == idActividad &&
+                (p.Estado == null || p.Estado == Inscrito || p.Estado == Asistio));
+        }
+
+        private async Task<string?> ValidarDatos(ActividadGuardarDto datos)
         {
             if (string.IsNullOrWhiteSpace(datos.Titulo))
                 return "El título de la actividad es obligatorio.";
@@ -304,17 +410,15 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 return "La descripción no puede superar los 500 caracteres.";
 
             if (datos.IdUsuario == null ||
-                !await _context.Usuarios.AnyAsync(
-                    u => u.IdUsuario == datos.IdUsuario))
+                !await _context.Usuarios.AnyAsync(u => u.IdUsuario == datos.IdUsuario))
             {
                 return "Selecciona un organizador válido.";
             }
 
             if (datos.IdUbicacion == null ||
-                !await _context.Ubicaciones.AnyAsync(
-                    u => u.IdUbicacion == datos.IdUbicacion))
+                !await _context.Ubicaciones.AnyAsync(u => u.IdUbicacion == datos.IdUbicacion))
             {
-                return "Selecciona una ubicación válida.";
+                return "Selecciona una ubicación válida. Si no existe, regístrala primero en Ubicaciones.";
             }
 
             if (datos.Fecha == null)
@@ -326,21 +430,33 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             if (datos.Cupos <= 0)
                 return "Los cupos deben ser mayores que cero.";
 
-            if (string.IsNullOrWhiteSpace(datos.Estado) ||
-                !EstadosPermitidos.Contains(datos.Estado.Trim()))
-            {
+            var estado = EstadosDominio.Canonico(datos.Estado, EstadosDominio.Actividad.Todos);
+
+            if (estado == null)
                 return "El estado seleccionado no es válido.";
+
+            if (estado == EstadosDominio.Actividad.Programada &&
+                datos.Fecha.Value < DateOnly.FromDateTime(DateTime.Today))
+            {
+                return "Una actividad programada no puede tener una fecha pasada. Cambia la fecha o márcala como Finalizada.";
             }
 
             return null;
         }
 
-        // Conversión de entidad a DTO
-        private static ActividadRespuestaDto MapearRespuesta(
-            Actividade a,
-            int participantes)
+        private static void CompletarRespuesta(ActividadRespuestaDto actividad)
         {
-            return new ActividadRespuestaDto
+            actividad.Estado = EstadosDominio.Mostrar(
+                actividad.Estado,
+                EstadosDominio.Actividad.Todos,
+                EstadosDominio.Actividad.Programada);
+
+            actividad.CuposDisponibles = Math.Max(0, actividad.Cupos - actividad.ParticipantesRegistrados);
+        }
+
+        private static ActividadRespuestaDto MapearRespuesta(Actividade a, int participantes)
+        {
+            var respuesta = new ActividadRespuestaDto
             {
                 IdActividad = a.IdActividad,
                 IdUsuario = a.IdUsuario,
@@ -350,53 +466,54 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 Fecha = a.Fecha,
                 Hora = a.Hora,
                 Cupos = a.Cupos,
-                Estado = a.Estado ?? "Programada",
+                Estado = a.Estado ?? EstadosDominio.Actividad.Programada,
 
                 Organizador = a.IdUsuarioNavigation != null
-                    ? a.IdUsuarioNavigation.Nombres + " " +
-                      a.IdUsuarioNavigation.Apellidos
+                    ? a.IdUsuarioNavigation.Nombres + " " + a.IdUsuarioNavigation.Apellidos
                     : "Usuario no disponible",
 
                 Ubicacion = a.IdUbicacionNavigation != null
-                    ? a.IdUbicacionNavigation.Direccion + ", " +
-                      (a.IdUbicacionNavigation.Departamento ?? "")
+                    ? a.IdUbicacionNavigation.Direccion + ", " + (a.IdUbicacionNavigation.Departamento ?? "")
                     : "Ubicación no disponible",
 
-                ParticipantesRegistrados = participantes,
-                CuposDisponibles = a.Cupos - participantes
+                ParticipantesRegistrados = participantes
             };
+
+            CompletarRespuesta(respuesta);
+
+            return respuesta;
         }
     }
 
     public class ActividadGuardarDto
     {
-        [System.ComponentModel.DataAnnotations.Required]
-        [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue)]
+        [Required(ErrorMessage = "Selecciona un organizador.")]
+        [Range(1, int.MaxValue, ErrorMessage = "Selecciona un organizador.")]
         public int? IdUsuario { get; set; }
 
-        [System.ComponentModel.DataAnnotations.Required]
-        [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue)]
+        [Required(ErrorMessage = "Selecciona una ubicación.")]
+        [Range(1, int.MaxValue, ErrorMessage = "Selecciona una ubicación.")]
         public int? IdUbicacion { get; set; }
 
-        [System.ComponentModel.DataAnnotations.Required]
-        [System.ComponentModel.DataAnnotations.StringLength(100)]
+        [Required(ErrorMessage = "El título de la actividad es obligatorio.")]
+        [StringLength(100, ErrorMessage = "El título no puede superar los 100 caracteres.")]
         public string Titulo { get; set; } = string.Empty;
 
-        [System.ComponentModel.DataAnnotations.Required]
-        [System.ComponentModel.DataAnnotations.StringLength(500)]
+        [Required(ErrorMessage = "La descripción es obligatoria.")]
+        [StringLength(500, ErrorMessage = "La descripción no puede superar los 500 caracteres.")]
         public string Descripcion { get; set; } = string.Empty;
 
-        [System.ComponentModel.DataAnnotations.Required]
+        [Required(ErrorMessage = "La fecha de la actividad es obligatoria.")]
         public DateOnly? Fecha { get; set; }
 
-        [System.ComponentModel.DataAnnotations.Required]
+        [Required(ErrorMessage = "La hora de la actividad es obligatoria.")]
         public TimeOnly? Hora { get; set; }
 
-        [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue)]
+        [Range(1, int.MaxValue, ErrorMessage = "Los cupos deben ser mayores que cero.")]
         public int Cupos { get; set; }
 
-        [System.ComponentModel.DataAnnotations.Required]
-        [System.ComponentModel.DataAnnotations.StringLength(20)]
+        [Required(ErrorMessage = "Selecciona un estado.")]
+        [StringLength(20)]
         public string Estado { get; set; } = string.Empty;
     }
 
@@ -426,6 +543,32 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
 
         public int ParticipantesRegistrados { get; set; }
 
+        public int Asistencias { get; set; }
+
         public int CuposDisponibles { get; set; }
+    }
+
+    public class ParticipanteActividadDto
+    {
+        public int IdParticipacion { get; set; }
+
+        public int? IdUsuario { get; set; }
+
+        public string NombreCompleto { get; set; } = string.Empty;
+
+        public string? Correo { get; set; }
+
+        public string? Departamento { get; set; }
+
+        public DateTime? FechaRegistro { get; set; }
+
+        public string Estado { get; set; } = string.Empty;
+    }
+
+    public class ParticipacionEstadoDto
+    {
+        [Required(ErrorMessage = "Selecciona un estado.")]
+        [StringLength(20)]
+        public string Estado { get; set; } = string.Empty;
     }
 }

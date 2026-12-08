@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -40,7 +40,7 @@ public partial class Usuario
     public string? Telefono { get; set; }
 
     [Column("departamento")]
-    [StringLength(100)]
+    [StringLength(50)]
     [Unicode(false)]
     public string? Departamento { get; set; }
 
@@ -72,6 +72,9 @@ public partial class Usuario
 
     [InverseProperty("IdUsuarioNavigation")]
     public virtual ICollection<Donacione> Donaciones { get; set; } = new List<Donacione>();
+
+    [InverseProperty("IdUsuarioReceptorNavigation")]
+    public virtual ICollection<Donacione> DonacionesRecibidas { get; set; } = new List<Donacione>();
 
     [InverseProperty("IdUsuarioNavigation")]
     public virtual ICollection<Mascota> Mascota { get; set; } = new List<Mascota>();

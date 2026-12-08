@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Data\DTOs\Categorias\" />
     <Folder Include="wwwroot\img\" />
   </ItemGroup>
 

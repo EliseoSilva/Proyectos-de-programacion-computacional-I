@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Comunidad_Conecta_Formularios_Web.Data;
 using Comunidad_Conecta_Formularios_Web.Models.EntidadesBD;
+using Comunidad_Conecta_Formularios_Web.Servicios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -37,11 +38,61 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     Descripcion = d.Descripcion,
                     FechaPublicacion = d.FechaPublicacion,
                     Estado = d.Estado ?? "Disponible",
-                    Categoria = d.IdCategoriaNavigation != null
-                        ? d.IdCategoriaNavigation.Nombre
-                        : "Sin categoría"
+                    Categoria = d.IdCategoriaNavigation != null ? d.IdCategoriaNavigation.Nombre : "Sin categoría",
+                    NombreBeneficiario = d.IdUsuarioReceptorNavigation != null
+                        ? d.IdUsuarioReceptorNavigation.Nombres + " " + d.IdUsuarioReceptorNavigation.Apellidos
+                        : null,
+                    FechaReserva = d.FechaReserva,
+                    FechaEntrega = d.FechaEntrega,
+                    PuntoEntrega = d.IdUbicacionNavigation != null
+                        ? d.IdUbicacionNavigation.Direccion + (d.IdUbicacionNavigation.Departamento != null
+                            ? ", " + d.IdUbicacionNavigation.Departamento
+                            : "")
+                        : null
                 })
                 .ToListAsync();
+
+            donaciones.ForEach(d => d.Estado = EstadosDominio.Mostrar(
+                d.Estado,
+                EstadosDominio.Donacion.Todos,
+                EstadosDominio.Donacion.Disponible));
+
+            return Ok(donaciones);
+        }
+
+        [HttpGet("recibidas")]
+        public async Task<IActionResult> ObtenerDonacionesRecibidas()
+        {
+            if (!ObtenerIdUsuario(out int idUsuario)) return Unauthorized();
+
+            var donaciones = await _context.Donaciones
+                .AsNoTracking()
+                .Where(d => d.IdUsuarioReceptor == idUsuario)
+                .OrderByDescending(d => d.FechaReserva)
+                .Select(d => new DonacionRecibidaDto
+                {
+                    IdDonacion = d.IdDonacion,
+                    Titulo = d.Titulo,
+                    Descripcion = d.Descripcion,
+                    Categoria = d.IdCategoriaNavigation != null ? d.IdCategoriaNavigation.Nombre : "Sin categoría",
+                    Donante = d.IdUsuarioNavigation != null
+                        ? d.IdUsuarioNavigation.Nombres + " " + d.IdUsuarioNavigation.Apellidos
+                        : "Donante no disponible",
+                    Estado = d.Estado ?? "En proceso",
+                    FechaReserva = d.FechaReserva,
+                    FechaEntrega = d.FechaEntrega,
+                    PuntoEntrega = d.IdUbicacionNavigation != null
+                        ? d.IdUbicacionNavigation.Direccion + (d.IdUbicacionNavigation.Departamento != null
+                            ? ", " + d.IdUbicacionNavigation.Departamento
+                            : "")
+                        : null
+                })
+                .ToListAsync();
+
+            donaciones.ForEach(d => d.Estado = EstadosDominio.Mostrar(
+                d.Estado,
+                EstadosDominio.Donacion.Todos,
+                EstadosDominio.Donacion.EnProceso));
 
             return Ok(donaciones);
         }
@@ -74,12 +125,14 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             {
                 IdUsuario = idUsuario,
                 IdCategoria = datos.IdCategoria,
-                // Se deja sin ubicación hasta definir el uso del catálogo UBICACIONES.
                 IdUbicacion = null,
                 Titulo = datos.Titulo.Trim(),
                 Descripcion = datos.Descripcion.Trim(),
                 FechaPublicacion = DateTime.Now,
-                Estado = "Disponible"
+                Estado = EstadosDominio.Donacion.Disponible,
+                IdUsuarioReceptor = null,
+                FechaReserva = null,
+                FechaEntrega = null
             };
 
             _context.Donaciones.Add(donacion);
@@ -109,7 +162,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
 
             if (donacion == null) return NotFound(new { mensaje = "No se encontró tu publicación." });
 
-            if (!string.Equals(donacion.Estado, "Disponible", StringComparison.OrdinalIgnoreCase))
+            if (!EsEstado(donacion.Estado, "Disponible"))
                 return Conflict(new { mensaje = "Solo puedes editar donaciones que continúen disponibles." });
 
             var error = await ValidarDatos(datos);
@@ -141,7 +194,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
 
             if (donacion == null) return NotFound(new { mensaje = "No se encontró tu publicación." });
 
-            if (!string.Equals(donacion.Estado, "Disponible", StringComparison.OrdinalIgnoreCase))
+            if (!EsEstado(donacion.Estado, "Disponible"))
                 return Conflict(new { mensaje = "Solo puedes retirar donaciones que continúen disponibles." });
 
             _context.Donaciones.Remove(donacion);
@@ -176,6 +229,11 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
 
             return null;
         }
+
+        private static bool EsEstado(string? actual, string esperado)
+        {
+            return string.Equals(actual?.Trim(), esperado, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     public class DonacionCiudadanaGuardarDto
@@ -199,5 +257,22 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
         public DateTime? FechaPublicacion { get; set; }
         public string Estado { get; set; } = "Disponible";
         public string Categoria { get; set; } = string.Empty;
+        public string? NombreBeneficiario { get; set; }
+        public DateTime? FechaReserva { get; set; }
+        public DateTime? FechaEntrega { get; set; }
+        public string? PuntoEntrega { get; set; }
+    }
+
+    public class DonacionRecibidaDto
+    {
+        public int IdDonacion { get; set; }
+        public string Titulo { get; set; } = string.Empty;
+        public string Descripcion { get; set; } = string.Empty;
+        public string Categoria { get; set; } = string.Empty;
+        public string Donante { get; set; } = string.Empty;
+        public string Estado { get; set; } = "En proceso";
+        public DateTime? FechaReserva { get; set; }
+        public DateTime? FechaEntrega { get; set; }
+        public string? PuntoEntrega { get; set; }
     }
 }

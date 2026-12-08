@@ -300,11 +300,6 @@
 
 /* Formulario modal */
 
-.modal {
-    border-radius: 15px;
-    box-shadow: 0 20px 60px rgba(12, 27, 48, 0.2);
-}
-
 .modal-cabecera {
     margin-bottom: 27px;
 }
@@ -400,10 +395,6 @@
 
 @media (max-width: 480px) {
 
-    .modal {
-        padding: 20px;
-    }
-
     .modal-acciones {
         flex-direction: column-reverse;
     }
@@ -416,4 +407,46 @@
         align-items: flex-start;
         flex-direction: column;
     }
+}
+
+/* Mensajes con tipo */
+
+.mensaje.error {
+    color: #c0392b;
+}
+
+.mensaje.exito {
+    color: #25834f;
+}
+
+/* Participantes y asistencia */
+
+    .modal-participantes .texto-ayuda {
+        margin: 8px 0 0;
+    }
+
+    .modal-participantes .tabla-scroll {
+        margin-top: 12px;
+    }
+
+.nota-participantes {
+    margin-top: 14px !important;
+    font-size: 11px;
+}
+
+html[data-theme="dark"] .mensaje.error {
+    color: #ff9e9e;
+}
+
+html[data-theme="dark"] .mensaje.exito {
+    color: #8fe0b0;
+}
+
+
+/* Cuatro acciones por actividad (ver, participantes, editar, eliminar) en una cuadrícula 2 x 2 */
+
+#tablaActividades .acciones {
+    display: grid;
+    grid-template-columns: repeat(2, 32px);
+    gap: 6px;
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using System.Text;
 using Comunidad_Conecta_Formularios_Web.Data;
 using Comunidad_Conecta_Formularios_Web.Models.EntidadesBD;
+using Comunidad_Conecta_Formularios_Web.Servicios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,14 +20,6 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
         private readonly IWebHostEnvironment _environment;
 
         private const long TamanoMaximoFoto = 5 * 1024 * 1024;
-
-        private static readonly HashSet<string> EstadosPermitidos =
-            new(StringComparer.Ordinal)
-            {
-        "Perdida",
-        "Encontrada",
-        "En adopción"
-            };
 
         public MascotasController(
             ComunidadConectaScaffoldContext context,
@@ -68,6 +61,11 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                         : "Ubicación no disponible"
                 })
                 .ToListAsync();
+
+            mascotas.ForEach(m => m.Estado = EstadosDominio.Mostrar(
+                m.Estado,
+                EstadosDominio.Mascota.Todos,
+                EstadosDominio.Mascota.Perdida));
 
             return Ok(mascotas);
         }
@@ -164,6 +162,14 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             if (error != null)
                 return BadRequest(new { mensaje = error });
 
+            if (Limpiar(datos.Foto) != null)
+            {
+                return BadRequest(new
+                {
+                    mensaje = "La fotografía se agrega mediante la carga de imágenes después de registrar la mascota."
+                });
+            }
+
             var mascota = new Mascota
             {
                 IdUsuario = datos.IdUsuario,
@@ -173,8 +179,8 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 Raza = Limpiar(datos.Raza),
                 Color = Limpiar(datos.Color),
                 Descripcion = Limpiar(datos.Descripcion),
-                Foto = Limpiar(datos.Foto),
-                Estado = datos.Estado.Trim(),
+                Foto = null,
+                Estado = EstadosDominio.Canonico(datos.Estado, EstadosDominio.Mascota.Todos),
                 FechaReporte = datos.FechaReporte ?? DateTime.Now
             };
 
@@ -226,6 +232,17 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             if (error != null)
                 return BadRequest(new { mensaje = error });
 
+            var fotoSolicitada = Limpiar(datos.Foto);
+
+            if (fotoSolicitada != null &&
+                !string.Equals(fotoSolicitada, fotoAnterior, StringComparison.Ordinal))
+            {
+                return BadRequest(new
+                {
+                    mensaje = "La fotografía solo puede cambiarse mediante la carga de una imagen."
+                });
+            }
+
             mascota.IdUsuario = datos.IdUsuario;
             mascota.IdUbicacion = datos.IdUbicacion;
             mascota.Nombre = Limpiar(datos.Nombre);
@@ -233,8 +250,8 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             mascota.Raza = Limpiar(datos.Raza);
             mascota.Color = Limpiar(datos.Color);
             mascota.Descripcion = Limpiar(datos.Descripcion);
-            mascota.Foto = Limpiar(datos.Foto);
-            mascota.Estado = datos.Estado.Trim();
+            mascota.Foto = fotoSolicitada;
+            mascota.Estado = EstadosDominio.Canonico(datos.Estado, EstadosDominio.Mascota.Todos);
             mascota.FechaReporte =
                 datos.FechaReporte ?? mascota.FechaReporte;
 
@@ -484,6 +501,8 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 });
             }
 
+            var fotoEliminada = mascota.Foto;
+
             _context.Mascotas.Remove(mascota);
 
             try
@@ -498,6 +517,8 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 });
             }
 
+            await EliminarFotoMascotaAnteriorAsync(fotoEliminada, id);
+
             return Ok(new
             {
                 mensaje = "Reporte de mascota eliminado correctamente."
@@ -511,8 +532,11 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             if (string.IsNullOrWhiteSpace(datos.Tipo))
                 return "El tipo de mascota es obligatorio.";
 
-            if (!EstadosPermitidos.Contains(datos.Estado.Trim()))
+            if (EstadosDominio.Canonico(datos.Estado, EstadosDominio.Mascota.Todos) == null)
                 return "El estado del reporte no es válido.";
+
+            if (datos.FechaReporte.HasValue && datos.FechaReporte.Value.Date > DateTime.Today)
+                return "La fecha del reporte no puede ser posterior a hoy.";
 
             if (datos.IdUsuario.HasValue &&
                 !await _context.Usuarios.AnyAsync(

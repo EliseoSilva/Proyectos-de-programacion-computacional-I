@@ -221,6 +221,17 @@
     white-space: nowrap;
 }
 
+.estado-cancelada {
+    color: #a33a3a;
+    background: #fdeaea;
+}
+
+.campo select:disabled {
+    background: #f1f4f8;
+    color: #6c7a8d;
+    cursor: not-allowed;
+}
+
 /* Botones de acciones */
 
 .acciones {
@@ -246,6 +257,15 @@
         color: #bd3434;
     }
 
+    .btn-accion:disabled,
+    .btn-accion:disabled:hover {
+        border-color: #e0e6ef;
+        background: transparent;
+        color: inherit;
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+
 /* Pie de la tabla */
 
 .tabla-pie {
@@ -264,11 +284,6 @@
         }
 
 /* Ventanas modales */
-
-.modal {
-    border-radius: 15px;
-    box-shadow: 0 20px 60px rgba(12, 27, 48, 0.2);
-}
 
 .modal-cabecera {
     margin-bottom: 27px;
@@ -339,10 +354,6 @@
 }
 
 @media (max-width: 480px) {
-    .modal {
-        padding: 20px;
-    }
-
     .modal-acciones {
         flex-direction: column-reverse;
     }

@@ -19,7 +19,7 @@ public partial class Ubicacione
     public string Direccion { get; set; } = null!;
 
     [Column("departamento")]
-    [StringLength(100)]
+    [StringLength(50)]
     [Unicode(false)]
     public string? Departamento { get; set; }
 

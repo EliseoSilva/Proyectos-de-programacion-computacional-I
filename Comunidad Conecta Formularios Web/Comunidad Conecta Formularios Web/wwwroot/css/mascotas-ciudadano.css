@@ -587,60 +587,7 @@ body.pagina-ciudadano-mascotas .cm-mascota-acciones .cm-btn-vermas:hover {
     background: #e0edfb;
 }
 
-/* Diálogo de detalles completos */
-body.pagina-ciudadano-mascotas .cm-detalles-modal {
-    width: min(680px, calc(100vw - 30px));
-    max-width: none;
-    max-height: min(88vh, 900px);
-    margin: auto;
-    padding: 0;
-    overflow: auto;
-    border: 1px solid #dce6f1;
-    border-radius: 18px;
-    background: #fff;
-    color: #30465f;
-    box-shadow: 0 24px 70px rgba(10, 27, 47, .28);
-}
-
-body.pagina-ciudadano-mascotas .cm-detalles-modal::backdrop {
-    background: rgba(8, 21, 38, .62);
-    backdrop-filter: blur(3px);
-}
-
-body.pagina-ciudadano-mascotas .cm-detalles-contenido {
-    padding: 22px;
-}
-
-body.pagina-ciudadano-mascotas .cm-detalles-cabecera {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 17px;
-}
-
-body.pagina-ciudadano-mascotas .cm-detalles-cabecera h2 {
-    margin-top: 5px;
-    color: #203955;
-    font-size: 22px;
-    font-weight: 800;
-    overflow-wrap: anywhere;
-}
-
-body.pagina-ciudadano-mascotas .cm-cerrar-detalles {
-    display: grid;
-    place-items: center;
-    width: 37px;
-    height: 37px;
-    flex: 0 0 37px;
-    border: 1px solid #dce5ef;
-    border-radius: 10px;
-    background: #f5f8fc;
-    color: #49627f;
-    font-size: 25px;
-    line-height: 1;
-    cursor: pointer;
-}
+/* Diálogo de detalles completos: marco y cabecera en interfaz.css */
 
 body.pagina-ciudadano-mascotas .cm-detalles-media {
     position: relative;
@@ -741,11 +688,6 @@ body.pagina-ciudadano-mascotas .cm-detalles-descripcion p {
     overflow-wrap: anywhere;
 }
 
-body.pagina-ciudadano-mascotas .cm-detalles-pie {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 17px;
-}
 
 html[data-theme="dark"] body.pagina-ciudadano-mascotas .cm-mascota-acciones .cm-btn-vermas {
     border-color: #47688d;
@@ -757,21 +699,8 @@ html[data-theme="dark"] body.pagina-ciudadano-mascotas .cm-mascota-acciones .cm-
     background: #355b80;
 }
 
-html[data-theme="dark"] body.pagina-ciudadano-mascotas .cm-detalles-modal {
-    border-color: #3a526f;
-    background: #1b2d43;
-    color: #d5e2f0;
-}
-
-html[data-theme="dark"] body.pagina-ciudadano-mascotas .cm-detalles-cabecera h2,
 html[data-theme="dark"] body.pagina-ciudadano-mascotas .cm-detalles-descripcion h3 {
     color: #e5edf7;
-}
-
-html[data-theme="dark"] body.pagina-ciudadano-mascotas .cm-cerrar-detalles {
-    border-color: #405775;
-    background: #263d59;
-    color: #d5e4f7;
 }
 
 html[data-theme="dark"] body.pagina-ciudadano-mascotas .cm-detalle-placeholder {
@@ -795,10 +724,6 @@ html[data-theme="dark"] body.pagina-ciudadano-mascotas .cm-detalles-descripcion 
 }
 
 @media (max-width: 520px) {
-    body.pagina-ciudadano-mascotas .cm-detalles-contenido {
-        padding: 16px;
-    }
-
     body.pagina-ciudadano-mascotas .cm-detalles-datos {
         grid-template-columns: 1fr;
     }

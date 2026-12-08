@@ -290,7 +290,7 @@
             return;
         }
 
-        if (button.dataset.action === "delete" && confirm(`¿Eliminar el reporte de "${mascota.nombre || mascota.tipo}"?`)) {
+        if (button.dataset.action === "delete" && await Modales.confirmar({ titulo: "¿Eliminar el reporte?", mensaje: `Se eliminará el reporte de «${mascota.nombre || mascota.tipo}».`, textoConfirmar: "Eliminar reporte" })) {
             try {
                 const result = await api.request(`${base}/${mascota.idMascota}`, { method: "DELETE" });
                 await cargar();

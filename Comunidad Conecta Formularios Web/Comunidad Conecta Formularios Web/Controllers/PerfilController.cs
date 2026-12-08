@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Text;
 using Comunidad_Conecta_Formularios_Web.Data;
 using Comunidad_Conecta_Formularios_Web.Models.EntidadesBD;
+using Comunidad_Conecta_Formularios_Web.Servicios;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -335,14 +336,25 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 });
             }
 
+            var departamento = await CatalogosServicio.ResolverDepartamentoAsync(
+                _context,
+                datos.Departamento);
+
+            if (!departamento.EsValido)
+            {
+                return BadRequest(new
+                {
+                    mensaje = "Selecciona un departamento del catálogo."
+                });
+            }
+
             usuario.Nombres = datos.Nombres.Trim();
             usuario.Apellidos = datos.Apellidos.Trim();
             usuario.Correo = correo;
             usuario.Telefono = NormalizarOpcional(datos.Telefono);
-            usuario.Departamento = NormalizarOpcional(datos.Departamento);
+            usuario.Departamento = departamento.Nombre;
             usuario.Direccion = NormalizarOpcional(datos.Direccion);
             usuario.Biografia = NormalizarOpcional(datos.Biografia);
-            usuario.Foto = NormalizarOpcional(datos.Foto);
 
             // Actualizar la relación muchos a muchos.
             usuario.IdHabilidads.Clear();
@@ -433,7 +445,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 });
             }
 
-            if (!BCrypt.Net.BCrypt.Verify(
+            if (!SeguridadSesion.VerificarContrasena(
                     datos.ContrasenaActual,
                     usuario.Contrasena))
             {
@@ -443,7 +455,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 });
             }
 
-            if (BCrypt.Net.BCrypt.Verify(
+            if (SeguridadSesion.VerificarContrasena(
                     datos.NuevaContrasena,
                     usuario.Contrasena))
             {
@@ -468,9 +480,20 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 });
             }
 
+            // Las demás sesiones abiertas quedan invalidadas por el nuevo sello.
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                SeguridadSesion.CrearPrincipal(
+                    usuario.IdUsuario,
+                    usuario.Nombres,
+                    usuario.Apellidos,
+                    usuario.Correo,
+                    usuario.Rol,
+                    usuario.Contrasena));
+
             return Ok(new
             {
-                mensaje = "Contraseña actualizada correctamente."
+                mensaje = "Contraseña actualizada correctamente. Las demás sesiones abiertas se cerraron."
             });
         }
 
@@ -503,8 +526,18 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 return "Introduce un correo electrónico válido.";
             }
 
-            if (datos.Telefono?.Length > 15)
-                return "El teléfono no puede superar los 15 caracteres.";
+            if (!string.IsNullOrWhiteSpace(datos.Telefono))
+            {
+                var telefono = datos.Telefono.Trim();
+
+                if (telefono.Length < 8 ||
+                    telefono.Length > 15 ||
+                    !telefono.Any(char.IsDigit) ||
+                    !telefono.All(c => char.IsDigit(c) || "+() -".Contains(c)))
+                {
+                    return "Introduce un teléfono válido de entre 8 y 15 caracteres.";
+                }
+            }
 
             if (datos.Departamento?.Length > 100)
                 return "El departamento no puede superar los 100 caracteres.";

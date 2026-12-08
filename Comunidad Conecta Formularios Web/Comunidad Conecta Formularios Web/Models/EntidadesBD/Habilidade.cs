@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Comunidad_Conecta_Formularios_Web.Models.EntidadesBD;
 
 [Table("HABILIDADES")]
+[Index("NombreHabilidad", Name = "UX_Habilidades_Nombre", IsUnique = true)]
 public partial class Habilidade
 {
     [Key]

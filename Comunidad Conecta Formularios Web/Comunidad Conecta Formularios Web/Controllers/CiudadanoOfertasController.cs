@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Comunidad_Conecta_Formularios_Web.Data;
 using Comunidad_Conecta_Formularios_Web.Models.EntidadesBD;
+using Comunidad_Conecta_Formularios_Web.Servicios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +45,11 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 })
                 .ToListAsync();
 
+            ofertas.ForEach(o => o.Estado = EstadosDominio.Mostrar(
+                o.Estado,
+                EstadosDominio.Oferta.Todos,
+                EstadosDominio.Oferta.Disponible));
+
             return Ok(ofertas);
         }
 
@@ -80,7 +86,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 Titulo = datos.Titulo.Trim(),
                 Descripcion = datos.Descripcion.Trim(),
                 FechaPublicacion = DateTime.Now,
-                Estado = "Disponible"
+                Estado = EstadosDominio.Oferta.Disponible
             };
 
             _context.OfertasAyuda.Add(oferta);

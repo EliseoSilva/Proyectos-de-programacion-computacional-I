@@ -1,4 +1,4 @@
-/*
+﻿/*
     Promueve una cuenta local ya registrada al rol Administrador.
 
     1. Reemplaza el correo de ejemplo por el correo de la cuenta local.

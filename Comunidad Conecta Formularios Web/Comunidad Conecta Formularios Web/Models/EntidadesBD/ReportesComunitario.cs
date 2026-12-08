@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -34,6 +34,9 @@ public partial class ReportesComunitario
 
     [Column("fecha", TypeName = "datetime")]
     public DateTime? Fecha { get; set; }
+
+    [Column("fecha_resolucion", TypeName = "datetime")]
+    public DateTime? FechaResolucion { get; set; }
 
     [ForeignKey("IdCategoria")]
     [InverseProperty("ReportesComunitarios")]

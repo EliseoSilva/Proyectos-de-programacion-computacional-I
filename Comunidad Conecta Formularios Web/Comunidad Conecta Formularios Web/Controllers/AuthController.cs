@@ -1,7 +1,7 @@
-﻿using System.Security.Claims;
+﻿using Comunidad_Conecta_Formularios_Web.Data;
+using Comunidad_Conecta_Formularios_Web.Servicios;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Comunidad_Conecta_Formularios_Web.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,8 +20,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
 
         // POST: api/auth/login
         [HttpPost("login")]
-        public async Task<IActionResult> IniciarSesion(
-            [FromBody] LoginRequest datos)
+        public async Task<IActionResult> IniciarSesion([FromBody] LoginRequest datos)
         {
             if (string.IsNullOrWhiteSpace(datos.correo) ||
                 string.IsNullOrWhiteSpace(datos.contrasena))
@@ -39,41 +38,21 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 .FirstOrDefaultAsync(u => u.correo == correo);
 
             if (usuario == null ||
-                !BCrypt.Net.BCrypt.Verify(
-                    datos.contrasena,
-                    usuario.contrasena))
+                !SeguridadSesion.VerificarContrasena(datos.contrasena, usuario.contrasena))
             {
                 return Unauthorized(new
                 {
                     mensaje = "Correo o contraseña incorrectos."
                 });
             }
-            
 
-            var claims = new List<Claim>
-{
-    new Claim(
-        ClaimTypes.NameIdentifier,
-        usuario.id_usuario.ToString()),
-
-    new Claim(
-        ClaimTypes.Name,
-        $"{usuario.nombres} {usuario.apellidos}"),
-
-    new Claim(
-        ClaimTypes.Email,
-        usuario.correo),
-
-    new Claim(
-        ClaimTypes.Role,
-        usuario.rol ?? "Ciudadano")
-};
-
-            var identidad = new ClaimsIdentity(
-                claims,
-                CookieAuthenticationDefaults.AuthenticationScheme);
-
-            var principal = new ClaimsPrincipal(identidad);
+            var principal = SeguridadSesion.CrearPrincipal(
+                usuario.id_usuario,
+                usuario.nombres,
+                usuario.apellidos,
+                usuario.correo,
+                usuario.rol,
+                usuario.contrasena);
 
             await HttpContext.SignInAsync(
                 CookieAuthenticationDefaults.AuthenticationScheme,
@@ -88,11 +67,11 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     usuario.nombres,
                     usuario.apellidos,
                     usuario.correo,
-                    usuario.rol
+                    rol = SeguridadSesion.NormalizarRol(usuario.rol)
                 }
             });
-
         }
+
         // POST: api/auth/logout
         [HttpPost("logout")]
         public async Task<IActionResult> CerrarSesion()

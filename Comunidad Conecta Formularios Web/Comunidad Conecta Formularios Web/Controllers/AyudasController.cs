@@ -1,6 +1,8 @@
-﻿using System.Data;
+﻿using System.ComponentModel.DataAnnotations;
+using System.Data;
 using Comunidad_Conecta_Formularios_Web.Data;
 using Comunidad_Conecta_Formularios_Web.Models.EntidadesBD;
+using Comunidad_Conecta_Formularios_Web.Servicios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,50 +16,28 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
     {
         private readonly ComunidadConectaScaffoldContext _context;
 
-        private const string EstadoEnProceso = "En Proceso";
-        private const string EstadoFinalizada = "Finalizada";
-        private const string EstadoCancelada = "Cancelada";
-
-        public AyudasController(
-            ComunidadConectaScaffoldContext context)
+        public AyudasController(ComunidadConectaScaffoldContext context)
         {
             _context = context;
         }
 
-        // =========================================
-        // GET: api/ayudas
-        // Obtener todos los registros
-        // =========================================
-
         [HttpGet]
         public async Task<IActionResult> ObtenerAyudas()
         {
-            var ayudas = await _context.Ayudas
-                .AsNoTracking()
-                .Include(a => a.IdSolicitudNavigation)
-                .Include(a => a.IdOfertaNavigation)
+            var ayudas = await ConsultaRespuesta()
                 .OrderByDescending(a => a.Fecha)
+                .ThenByDescending(a => a.IdAyuda)
                 .ToListAsync();
 
-            var resultado = ayudas
-                .Select(MapearRespuesta)
-                .ToList();
+            ayudas.ForEach(CompletarRespuesta);
 
-            return Ok(resultado);
+            return Ok(ayudas);
         }
-
-        // =========================================
-        // GET: api/ayudas/1
-        // Obtener una ayuda específica
-        // =========================================
 
         [HttpGet("{id:int}")]
         public async Task<IActionResult> ObtenerPorId(int id)
         {
-            var ayuda = await _context.Ayudas
-                .AsNoTracking()
-                .Include(a => a.IdSolicitudNavigation)
-                .Include(a => a.IdOfertaNavigation)
+            var ayuda = await ConsultaRespuesta()
                 .FirstOrDefaultAsync(a => a.IdAyuda == id);
 
             if (ayuda == null)
@@ -68,38 +48,57 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                 });
             }
 
-            return Ok(MapearRespuesta(ayuda));
-        }
+            CompletarRespuesta(ayuda);
 
-        // =========================================
-        // GET: api/ayudas/catalogos
-        // Catálogos para vincular solicitudes y ofertas
-        // =========================================
+            return Ok(ayuda);
+        }
 
         [HttpGet("catalogos")]
         public async Task<IActionResult> ObtenerCatalogos()
         {
             var solicitudes = await _context.SolicitudesAyuda
                 .AsNoTracking()
-                .Where(s => s.Estado != "Resuelta")
+                .Where(s =>
+                    s.Estado == EstadosDominio.Solicitud.Activa ||
+                    s.Estado == EstadosDominio.Solicitud.Pendiente)
+                .Where(s => !s.Ayuda.Any(a =>
+                    a.Estado == EstadosDominio.Ayuda.EnProceso ||
+                    a.Estado == EstadosDominio.Ayuda.Finalizada))
                 .OrderByDescending(s => s.FechaPublicacion)
                 .Select(s => new
                 {
                     idSolicitud = s.IdSolicitud,
+                    idUsuario = s.IdUsuario,
+                    idCategoria = s.IdCategoria,
                     titulo = s.Titulo,
-                    estado = s.Estado
+                    estado = s.Estado,
+                    prioridad = s.Prioridad,
+                    categoria = s.IdCategoriaNavigation != null ? s.IdCategoriaNavigation.Nombre : "Sin categoría",
+                    departamento = s.IdDepartamentoNavigation != null ? s.IdDepartamentoNavigation.Nombre : "Sin departamento",
+                    solicitante = s.IdUsuarioNavigation != null
+                        ? s.IdUsuarioNavigation.Nombres + " " + s.IdUsuarioNavigation.Apellidos
+                        : "Usuario no disponible"
                 })
                 .ToListAsync();
 
             var ofertas = await _context.OfertasAyuda
                 .AsNoTracking()
-                .Where(o => o.Estado != EstadoFinalizada)
+                .Where(o => o.Estado == EstadosDominio.Oferta.Disponible)
+                .Where(o => !o.Ayuda.Any(a =>
+                    a.Estado == EstadosDominio.Ayuda.EnProceso ||
+                    a.Estado == EstadosDominio.Ayuda.Finalizada))
                 .OrderBy(o => o.Titulo)
                 .Select(o => new
                 {
                     idOferta = o.IdOferta,
+                    idUsuario = o.IdUsuario,
+                    idCategoria = o.IdCategoria,
                     titulo = o.Titulo,
-                    estado = o.Estado
+                    estado = o.Estado,
+                    categoria = o.IdCategoriaNavigation != null ? o.IdCategoriaNavigation.Nombre : "Sin categoría",
+                    oferente = o.IdUsuarioNavigation != null
+                        ? o.IdUsuarioNavigation.Nombres + " " + o.IdUsuarioNavigation.Apellidos
+                        : "Usuario no disponible"
                 })
                 .ToListAsync();
 
@@ -110,14 +109,8 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             });
         }
 
-        // =========================================
-        // POST: api/ayudas
-        // Crear una relación entre solicitud y oferta
-        // =========================================
-
         [HttpPost]
-        public async Task<IActionResult> CrearAyuda(
-            [FromBody] AyudaCrearDto datos)
+        public async Task<IActionResult> CrearAyuda([FromBody] AyudaCrearDto datos)
         {
             if (datos.IdSolicitud <= 0 || datos.IdOferta <= 0)
             {
@@ -128,14 +121,12 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             }
 
             await using var transaccion =
-                await _context.Database.BeginTransactionAsync(
-                    IsolationLevel.Serializable);
+                await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
             try
             {
                 var solicitud = await _context.SolicitudesAyuda
-                    .FirstOrDefaultAsync(
-                        s => s.IdSolicitud == datos.IdSolicitud);
+                    .FirstOrDefaultAsync(s => s.IdSolicitud == datos.IdSolicitud);
 
                 if (solicitud == null)
                 {
@@ -145,17 +136,17 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     });
                 }
 
-                if (EsEstado(solicitud.Estado, "Resuelta"))
+                if (!EstadosDominio.Es(solicitud.Estado, EstadosDominio.Solicitud.Activa) &&
+                    !EstadosDominio.Es(solicitud.Estado, EstadosDominio.Solicitud.Pendiente))
                 {
                     return Conflict(new
                     {
-                        mensaje = "No se puede asignar ayuda a una solicitud que ya está resuelta."
+                        mensaje = "Solo se pueden asignar ayudas a solicitudes pendientes o activas."
                     });
                 }
 
                 var oferta = await _context.OfertasAyuda
-                    .FirstOrDefaultAsync(
-                        o => o.IdOferta == datos.IdOferta);
+                    .FirstOrDefaultAsync(o => o.IdOferta == datos.IdOferta);
 
                 if (oferta == null)
                 {
@@ -165,30 +156,63 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     });
                 }
 
-                if (EsEstado(oferta.Estado, EstadoFinalizada))
+                if (!EstadosDominio.Es(oferta.Estado, EstadosDominio.Oferta.Disponible))
                 {
                     return Conflict(new
                     {
-                        mensaje = "No se puede utilizar una oferta que ya está finalizada."
+                        mensaje = "Solo se pueden utilizar ofertas que estén disponibles."
                     });
                 }
 
-                // Evitar una relación activa duplicada.
-                var estadosRelacion = await _context.Ayudas
-                    .Where(a =>
-                        a.IdSolicitud == datos.IdSolicitud &&
-                        a.IdOferta == datos.IdOferta)
-                    .Select(a => a.Estado)
-                    .ToListAsync();
-
-                bool relacionActivaExiste = estadosRelacion.Any(
-                    estado => EsEstado(estado, EstadoEnProceso));
-
-                if (relacionActivaExiste)
+                if (solicitud.IdUsuario.HasValue &&
+                    oferta.IdUsuario.HasValue &&
+                    solicitud.IdUsuario.Value == oferta.IdUsuario.Value)
                 {
                     return Conflict(new
                     {
-                        mensaje = "Esta solicitud ya tiene una ayuda activa vinculada a esa oferta."
+                        mensaje = "La oferta pertenece a la misma persona que publicó la solicitud. Selecciona la oferta de otra persona."
+                    });
+                }
+
+                var estadosSolicitud = await _context.Ayudas
+                    .Where(a => a.IdSolicitud == datos.IdSolicitud)
+                    .Select(a => a.Estado)
+                    .ToListAsync();
+
+                if (estadosSolicitud.Any(estado => EstadosDominio.Es(estado, EstadosDominio.Ayuda.EnProceso)))
+                {
+                    return Conflict(new
+                    {
+                        mensaje = "La solicitud ya tiene una ayuda en proceso."
+                    });
+                }
+
+                if (estadosSolicitud.Any(estado => EstadosDominio.Es(estado, EstadosDominio.Ayuda.Finalizada)))
+                {
+                    return Conflict(new
+                    {
+                        mensaje = "La solicitud ya fue atendida mediante una ayuda finalizada."
+                    });
+                }
+
+                var estadosOferta = await _context.Ayudas
+                    .Where(a => a.IdOferta == datos.IdOferta)
+                    .Select(a => a.Estado)
+                    .ToListAsync();
+
+                if (estadosOferta.Any(estado => EstadosDominio.Es(estado, EstadosDominio.Ayuda.EnProceso)))
+                {
+                    return Conflict(new
+                    {
+                        mensaje = "La oferta ya está comprometida con otra ayuda."
+                    });
+                }
+
+                if (estadosOferta.Any(estado => EstadosDominio.Es(estado, EstadosDominio.Ayuda.Finalizada)))
+                {
+                    return Conflict(new
+                    {
+                        mensaje = "La oferta ya fue utilizada en una ayuda finalizada."
                     });
                 }
 
@@ -197,38 +221,29 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     IdSolicitud = datos.IdSolicitud,
                     IdOferta = datos.IdOferta,
                     Fecha = DateTime.Now,
-                    Estado = EstadoEnProceso
+                    Estado = EstadosDominio.Ayuda.EnProceso
                 };
 
                 _context.Ayudas.Add(ayuda);
 
-                // Guardar primero para insertar el registro.
                 await _context.SaveChangesAsync();
 
-                // Sincronizar el estado de la solicitud.
                 await SincronizarEstadoSolicitud(solicitud);
-
-                // Sincronizar el estado de la oferta.
                 await SincronizarEstadoOferta(oferta);
 
-                // Guardar ambos cambios.
                 await _context.SaveChangesAsync();
 
-                // Confirmar toda la operación.
                 await transaccion.CommitAsync();
 
-                await _context.Entry(ayuda)
-                    .Reference(a => a.IdSolicitudNavigation)
-                    .LoadAsync();
+                var respuesta = await ConsultaRespuesta()
+                    .FirstAsync(a => a.IdAyuda == ayuda.IdAyuda);
 
-                await _context.Entry(ayuda)
-                    .Reference(a => a.IdOfertaNavigation)
-                    .LoadAsync();
+                CompletarRespuesta(respuesta);
 
                 return CreatedAtAction(
                     nameof(ObtenerPorId),
                     new { id = ayuda.IdAyuda },
-                    MapearRespuesta(ayuda));
+                    respuesta);
             }
             catch (DbUpdateException)
             {
@@ -239,35 +254,18 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     mensaje = "No se pudo registrar la ayuda. Se revirtieron los cambios."
                 });
             }
-            catch
-            {
-                await transaccion.RollbackAsync();
-                throw;
-            }
         }
 
-        // =========================================
-        // PUT: api/ayudas/1/estado
-        // Finalizar o cancelar una ayuda
-        // =========================================
-
         [HttpPut("{id:int}/estado")]
-        public async Task<IActionResult> ActualizarEstado(
-            int id,
-            [FromBody] AyudaEstadoDto datos)
+        public async Task<IActionResult> ActualizarEstado(int id, [FromBody] AyudaEstadoDto datos)
         {
-            if (string.IsNullOrWhiteSpace(datos.Estado))
+            var nuevoEstado = EstadosDominio.Canonico(datos.Estado, new[]
             {
-                return BadRequest(new
-                {
-                    mensaje = "Debes seleccionar un estado."
-                });
-            }
+                EstadosDominio.Ayuda.Finalizada,
+                EstadosDominio.Ayuda.Cancelada
+            });
 
-            var nuevoEstado = datos.Estado.Trim();
-
-            if (!EsEstado(nuevoEstado, EstadoFinalizada) &&
-                !EsEstado(nuevoEstado, EstadoCancelada))
+            if (nuevoEstado == null)
             {
                 return BadRequest(new
                 {
@@ -276,8 +274,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
             }
 
             await using var transaccion =
-                await _context.Database.BeginTransactionAsync(
-                    IsolationLevel.Serializable);
+                await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
             try
             {
@@ -292,7 +289,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     });
                 }
 
-                if (!EsEstado(ayuda.Estado, EstadoEnProceso))
+                if (!EstadosDominio.Es(ayuda.Estado, EstadosDominio.Ayuda.EnProceso))
                 {
                     return Conflict(new
                     {
@@ -300,57 +297,54 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     });
                 }
 
-                // Actualizar la ayuda.
+                var solicitud = ayuda.IdSolicitud.HasValue
+                    ? await _context.SolicitudesAyuda.FirstOrDefaultAsync(s => s.IdSolicitud == ayuda.IdSolicitud.Value)
+                    : null;
+
+                var oferta = ayuda.IdOferta.HasValue
+                    ? await _context.OfertasAyuda.FirstOrDefaultAsync(o => o.IdOferta == ayuda.IdOferta.Value)
+                    : null;
+
+                if (ayuda.IdSolicitud.HasValue && solicitud == null)
+                {
+                    return Conflict(new
+                    {
+                        mensaje = "La solicitud relacionada ya no existe."
+                    });
+                }
+
+                if (ayuda.IdOferta.HasValue && oferta == null)
+                {
+                    return Conflict(new
+                    {
+                        mensaje = "La oferta relacionada ya no existe."
+                    });
+                }
+
                 ayuda.Estado = nuevoEstado;
 
                 await _context.SaveChangesAsync();
 
-                // Sincronizar la solicitud.
-                if (ayuda.IdSolicitud.HasValue)
-                {
-                    var solicitud = await _context.SolicitudesAyuda
-                        .FirstOrDefaultAsync(
-                            s => s.IdSolicitud == ayuda.IdSolicitud.Value);
+                if (solicitud != null)
+                    await SincronizarEstadoSolicitud(solicitud);
 
-                    if (solicitud != null)
-                    {
-                        await SincronizarEstadoSolicitud(solicitud);
-                    }
-                }
+                if (oferta != null)
+                    await SincronizarEstadoOferta(oferta);
 
-                // Sincronizar la oferta.
-                OfertasAyudum? oferta = null;
-
-                if (ayuda.IdOferta.HasValue)
-                {
-                    oferta = await _context.OfertasAyuda
-                        .FirstOrDefaultAsync(
-                            o => o.IdOferta == ayuda.IdOferta.Value);
-
-                    if (oferta != null)
-                    {
-                        await SincronizarEstadoOferta(oferta);
-                    }
-                }
-
-                // Guardar los estados sincronizados.
                 await _context.SaveChangesAsync();
 
                 await transaccion.CommitAsync();
 
                 return Ok(new
                 {
-                    mensaje = "Estado de la ayuda actualizado correctamente.",
+                    mensaje = nuevoEstado == EstadosDominio.Ayuda.Finalizada
+                        ? "La ayuda se finalizó. La solicitud quedó Resuelta y la oferta Finalizada."
+                        : "La ayuda se canceló. La solicitud y la oferta vuelven a estar disponibles.",
                     idAyuda = ayuda.IdAyuda,
                     estadoAyuda = ayuda.Estado,
                     idSolicitud = ayuda.IdSolicitud,
-                    estadoSolicitud = ayuda.IdSolicitud.HasValue
-                        ? await _context.SolicitudesAyuda
-                            .Where(s => s.IdSolicitud == ayuda.IdSolicitud.Value)
-                            .Select(s => s.Estado)
-                            .FirstOrDefaultAsync()
-                        : null,
-                    idOferta = oferta?.IdOferta,
+                    estadoSolicitud = solicitud?.Estado,
+                    idOferta = ayuda.IdOferta,
                     estadoOferta = oferta?.Estado
                 });
             }
@@ -363,30 +357,18 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     mensaje = "No se pudo actualizar el estado. Se revirtieron los cambios."
                 });
             }
-            catch
-            {
-                await transaccion.RollbackAsync();
-                throw;
-            }
         }
-
-        // =========================================
-        // PUT: api/ayudas/ofertas/2/finalizar
-        // Cerrar una oferta definitivamente
-        // =========================================
 
         [HttpPut("ofertas/{idOferta:int}/finalizar")]
         public async Task<IActionResult> FinalizarOferta(int idOferta)
         {
             await using var transaccion =
-                await _context.Database.BeginTransactionAsync(
-                    IsolationLevel.Serializable);
+                await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
             try
             {
                 var oferta = await _context.OfertasAyuda
-                    .FirstOrDefaultAsync(
-                        o => o.IdOferta == idOferta);
+                    .FirstOrDefaultAsync(o => o.IdOferta == idOferta);
 
                 if (oferta == null)
                 {
@@ -396,13 +378,9 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     });
                 }
 
-                var estadosAyudas = await _context.Ayudas
-                    .Where(a => a.IdOferta == idOferta)
-                    .Select(a => a.Estado)
-                    .ToListAsync();
-
-                bool tieneAyudasActivas = estadosAyudas.Any(
-                    estado => EsEstado(estado, EstadoEnProceso));
+                var tieneAyudasActivas = await _context.Ayudas.AnyAsync(a =>
+                    a.IdOferta == idOferta &&
+                    a.Estado == EstadosDominio.Ayuda.EnProceso);
 
                 if (tieneAyudasActivas)
                 {
@@ -412,7 +390,7 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     });
                 }
 
-                if (EsEstado(oferta.Estado, EstadoFinalizada))
+                if (EstadosDominio.Es(oferta.Estado, EstadosDominio.Oferta.Finalizada))
                 {
                     return Conflict(new
                     {
@@ -420,10 +398,9 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     });
                 }
 
-                oferta.Estado = EstadoFinalizada;
+                oferta.Estado = EstadosDominio.Oferta.Finalizada;
 
                 await _context.SaveChangesAsync();
-
                 await transaccion.CommitAsync();
 
                 return Ok(new
@@ -442,137 +419,103 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
                     mensaje = "No se pudo finalizar la oferta."
                 });
             }
-            catch
-            {
-                await transaccion.RollbackAsync();
-                throw;
-            }
         }
 
-        // =========================================
-        // SINCRONIZACIÓN DE SOLICITUDES
-        // =========================================
-
-        private async Task SincronizarEstadoSolicitud(
-            SolicitudesAyudum solicitud)
+        private async Task SincronizarEstadoSolicitud(SolicitudesAyudum solicitud)
         {
             var estadosAyudas = await _context.Ayudas
                 .Where(a => a.IdSolicitud == solicitud.IdSolicitud)
                 .Select(a => a.Estado)
                 .ToListAsync();
 
-            bool tieneAyudasActivas = estadosAyudas.Any(
-                estado => EsEstado(estado, EstadoEnProceso));
-
-            bool tieneAyudasFinalizadas = estadosAyudas.Any(
-                estado => EsEstado(estado, EstadoFinalizada));
-
-            if (tieneAyudasActivas)
-            {
-                solicitud.Estado = "En proceso";
-            }
-            else if (tieneAyudasFinalizadas)
-            {
-                solicitud.Estado = "Resuelta";
-            }
+            if (estadosAyudas.Any(estado => EstadosDominio.Es(estado, EstadosDominio.Ayuda.EnProceso)))
+                solicitud.Estado = EstadosDominio.Solicitud.EnProceso;
+            else if (estadosAyudas.Any(estado => EstadosDominio.Es(estado, EstadosDominio.Ayuda.Finalizada)))
+                solicitud.Estado = EstadosDominio.Solicitud.Resuelta;
             else
-            {
-                // Si todas las ayudas fueron canceladas,
-                // la solicitud vuelve a estar disponible.
-                solicitud.Estado = "Activa";
-            }
+                solicitud.Estado = EstadosDominio.Solicitud.Activa;
         }
 
-        // =========================================
-        // SINCRONIZACIÓN DE OFERTAS
-        // =========================================
-
-        private async Task SincronizarEstadoOferta(
-            OfertasAyudum oferta)
+        private async Task SincronizarEstadoOferta(OfertasAyudum oferta)
         {
             var estadosAyudas = await _context.Ayudas
                 .Where(a => a.IdOferta == oferta.IdOferta)
                 .Select(a => a.Estado)
                 .ToListAsync();
 
-            bool tieneAyudasActivas = estadosAyudas.Any(
-                estado => EsEstado(estado, EstadoEnProceso));
-
-            if (tieneAyudasActivas)
-            {
-                oferta.Estado = "En proceso";
-            }
-            else if (!EsEstado(oferta.Estado, EstadoFinalizada))
-            {
-                // Sin ayudas activas, la oferta puede reutilizarse.
-                oferta.Estado = "Disponible";
-            }
+            if (estadosAyudas.Any(estado => EstadosDominio.Es(estado, EstadosDominio.Ayuda.EnProceso)))
+                oferta.Estado = EstadosDominio.Oferta.EnProceso;
+            else if (estadosAyudas.Any(estado => EstadosDominio.Es(estado, EstadosDominio.Ayuda.Finalizada)) ||
+                     EstadosDominio.Es(oferta.Estado, EstadosDominio.Oferta.Finalizada))
+                oferta.Estado = EstadosDominio.Oferta.Finalizada;
+            else
+                oferta.Estado = EstadosDominio.Oferta.Disponible;
         }
 
-        // =========================================
-        // COMPARACIÓN DE ESTADOS
-        // =========================================
-
-        private static bool EsEstado(
-            string? actual,
-            string esperado)
+        private IQueryable<AyudaRespuestaDto> ConsultaRespuesta()
         {
-            return string.Equals(
-                actual?.Trim(),
-                esperado,
-                StringComparison.OrdinalIgnoreCase);
+            return _context.Ayudas
+                .AsNoTracking()
+                .Select(a => new AyudaRespuestaDto
+                {
+                    IdAyuda = a.IdAyuda,
+                    IdSolicitud = a.IdSolicitud,
+                    IdOferta = a.IdOferta,
+                    Fecha = a.Fecha,
+                    Estado = a.Estado,
+
+                    Solicitud = a.IdSolicitudNavigation != null
+                        ? a.IdSolicitudNavigation.Titulo
+                        : "Sin solicitud",
+
+                    Oferta = a.IdOfertaNavigation != null
+                        ? a.IdOfertaNavigation.Titulo
+                        : "Sin oferta",
+
+                    Solicitante = a.IdSolicitudNavigation != null && a.IdSolicitudNavigation.IdUsuarioNavigation != null
+                        ? a.IdSolicitudNavigation.IdUsuarioNavigation.Nombres + " " + a.IdSolicitudNavigation.IdUsuarioNavigation.Apellidos
+                        : "No disponible",
+
+                    Oferente = a.IdOfertaNavigation != null && a.IdOfertaNavigation.IdUsuarioNavigation != null
+                        ? a.IdOfertaNavigation.IdUsuarioNavigation.Nombres + " " + a.IdOfertaNavigation.IdUsuarioNavigation.Apellidos
+                        : "No disponible",
+
+                    Categoria = a.IdSolicitudNavigation != null && a.IdSolicitudNavigation.IdCategoriaNavigation != null
+                        ? a.IdSolicitudNavigation.IdCategoriaNavigation.Nombre
+                        : "Sin categoría",
+
+                    Departamento = a.IdSolicitudNavigation != null && a.IdSolicitudNavigation.IdDepartamentoNavigation != null
+                        ? a.IdSolicitudNavigation.IdDepartamentoNavigation.Nombre
+                        : "Sin departamento",
+
+                    Prioridad = a.IdSolicitudNavigation != null
+                        ? a.IdSolicitudNavigation.Prioridad
+                        : null
+                });
         }
 
-        // =========================================
-        // MAPEO DE RESPUESTA
-        // =========================================
-
-        private static AyudaRespuestaDto MapearRespuesta(Ayuda ayuda)
+        private static void CompletarRespuesta(AyudaRespuestaDto ayuda)
         {
-            return new AyudaRespuestaDto
-            {
-                IdAyuda = ayuda.IdAyuda,
-                IdSolicitud = ayuda.IdSolicitud,
-                IdOferta = ayuda.IdOferta,
-                Fecha = ayuda.Fecha,
-                Estado = ayuda.Estado,
-
-                Solicitud = ayuda.IdSolicitudNavigation?.Titulo
-                    ?? "Sin solicitud",
-
-                Oferta = ayuda.IdOfertaNavigation?.Titulo
-                    ?? "Sin oferta"
-            };
+            ayuda.Estado = EstadosDominio.Mostrar(ayuda.Estado, EstadosDominio.Ayuda.Todos, EstadosDominio.Ayuda.EnProceso);
+            ayuda.Prioridad = EstadosDominio.Mostrar(ayuda.Prioridad, EstadosDominio.Prioridad.Todos, EstadosDominio.Prioridad.Media);
         }
     }
-
-    // =========================================
-    // DTO PARA CREAR UNA AYUDA
-    // =========================================
 
     public class AyudaCrearDto
     {
-        [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue)]
+        [Range(1, int.MaxValue, ErrorMessage = "Selecciona una solicitud.")]
         public int IdSolicitud { get; set; }
 
-        [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue)]
+        [Range(1, int.MaxValue, ErrorMessage = "Selecciona una oferta.")]
         public int IdOferta { get; set; }
     }
 
-    // =========================================
-    // DTO PARA ACTUALIZAR ESTADO
-    // =========================================
-
     public class AyudaEstadoDto
     {
-        [System.ComponentModel.DataAnnotations.Required]
-        [System.ComponentModel.DataAnnotations.StringLength(20)]
+        [Required(ErrorMessage = "Debes seleccionar un estado.")]
+        [StringLength(20)]
         public string Estado { get; set; } = string.Empty;
     }
-
-    // =========================================
-    // DTO DE RESPUESTA
-    // =========================================
 
     public class AyudaRespuestaDto
     {
@@ -589,5 +532,15 @@ namespace Comunidad_Conecta_Formularios_Web.Controllers
         public string Solicitud { get; set; } = string.Empty;
 
         public string Oferta { get; set; } = string.Empty;
+
+        public string Solicitante { get; set; } = string.Empty;
+
+        public string Oferente { get; set; } = string.Empty;
+
+        public string Categoria { get; set; } = string.Empty;
+
+        public string Departamento { get; set; } = string.Empty;
+
+        public string? Prioridad { get; set; }
     }
 }

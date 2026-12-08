@@ -34,6 +34,30 @@
             box-shadow: 0 0 0 3px rgba(40, 104, 165, 0.10);
         }
 
+    .mascotas-herramientas .btn-limpiar-filtros {
+        height: 43px;
+        padding: 0 14px;
+        border: 1px solid #dfe6ef;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #2868a5;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+        .mascotas-herramientas .btn-limpiar-filtros:hover {
+            background: #eef4fb;
+        }
+
+html[data-theme="dark"] .mascotas-herramientas .btn-limpiar-filtros {
+    background: #172438;
+    border-color: #2b3b51;
+    color: #9cc8f3;
+}
+
 /* =========================================
    ENCABEZADO DE LA GALERÍA
 ========================================= */

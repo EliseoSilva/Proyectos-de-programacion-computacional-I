@@ -6,11 +6,14 @@ const listaSolicitudes = document.getElementById("listaSolicitudes");
 const modalSolicitudCiudadano = document.getElementById("modalSolicitud");
 const formularioSolicitudCiudadano = document.getElementById("formSolicitud");
 const selectorCategoriaCiudadano = document.getElementById("categoriaSolicitud");
+const selectorDepartamentoCiudadano = document.getElementById("departamentoSolicitud");
+const selectorPrioridadCiudadano = document.getElementById("prioridadSolicitudCiudadano");
 const mensajeSolicitudCiudadano = document.getElementById("mensajeSolicitud");
 const mensajePaginaCiudadano = document.getElementById("mensajePagina");
 const botonGuardarSolicitud = document.getElementById("btnGuardarSolicitud");
 
 let misSolicitudes = [];
+let departamentoPredeterminadoIdCiudadano = "";
 
 async function solicitarApiCiudadano(url, opciones = {}) {
     const respuesta = await fetch(url, {
@@ -36,12 +39,34 @@ async function solicitarApiCiudadano(url, opciones = {}) {
     }
 
     if (!respuesta.ok) {
+        const errores = datos?.errores && typeof datos.errores === "object"
+            ? [...new Set(Object.values(datos.errores).flat().filter(Boolean))]
+            : [];
+
         throw new Error(
-            datos?.mensaje || datos?.title || `Error HTTP ${respuesta.status}`
+            (errores.length > 1 ? errores.join(" ") : null) ||
+            datos?.mensaje || errores[0] || datos?.title || `Error HTTP ${respuesta.status}`
         );
     }
 
     return datos;
+}
+
+function normalizarEstadoCiudadano(estado) {
+    return String(estado ?? "")
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .trim()
+        .toLocaleLowerCase("es");
+}
+
+function esEstadoCiudadano(estado, esperado) {
+    return normalizarEstadoCiudadano(estado) === normalizarEstadoCiudadano(esperado);
+}
+
+function mostrarMensajePaginaCiudadano(texto, esError = false) {
+    mensajePaginaCiudadano.textContent = texto;
+    mensajePaginaCiudadano.style.color = esError ? "#c0392b" : "#25834f";
 }
 
 function escaparHtmlCiudadano(valor) {
@@ -63,8 +88,30 @@ function fechaSolicitudCiudadano(valor) {
 }
 
 function claseEstadoSolicitudCiudadano(estado) {
-    if (estado === "Resuelta") return "resuelta";
-    if (estado === "En proceso" || estado === "Activa") return "proceso";
+    if (esEstadoCiudadano(estado, "Resuelta")) return "resuelta";
+    if (esEstadoCiudadano(estado, "Cancelada")) return "cancelada";
+    if (esEstadoCiudadano(estado, "En proceso") || esEstadoCiudadano(estado, "Activa")) return "proceso";
+    return "";
+}
+
+function botonAccionCiudadano(solicitud, accion, texto, permitido, motivo, clase = "") {
+    return `<button type="button" class="sc-btn-accion ${clase}" data-accion="${accion}" data-id="${solicitud.idSolicitud}"
+        ${permitido ? "" : `disabled title="${escaparHtmlCiudadano(motivo)}"`}>${texto}</button>`;
+}
+
+function notaSeguimientoCiudadano(solicitud) {
+    if (esEstadoCiudadano(solicitud.estado, "En proceso")) {
+        return "Tu solicitud tiene una ayuda en proceso. No puede editarse mientras se atiende.";
+    }
+
+    if (esEstadoCiudadano(solicitud.estado, "Resuelta")) {
+        return "Tu solicitud fue atendida y se conserva en tu historial.";
+    }
+
+    if (esEstadoCiudadano(solicitud.estado, "Cancelada")) {
+        return "Cancelaste esta solicitud. Se conserva en tu historial.";
+    }
+
     return "";
 }
 
@@ -82,18 +129,19 @@ function renderizarMisSolicitudes() {
         const coincideTexto = [
             solicitud.titulo,
             solicitud.descripcion,
-            solicitud.categoria
+            solicitud.categoria,
+            solicitud.departamento
         ].some(valor => String(valor ?? "").toLocaleLowerCase("es").includes(termino));
 
-        const coincideEstado = !estadoFiltro || solicitud.estado === estadoFiltro;
+        const coincideEstado = !estadoFiltro || esEstadoCiudadano(solicitud.estado, estadoFiltro);
         return coincideTexto && coincideEstado;
     });
 
     document.getElementById("totalSolicitudes").textContent = misSolicitudes.length;
     document.getElementById("totalPendientes").textContent =
-        misSolicitudes.filter(s => s.estado === "Pendiente").length;
+        misSolicitudes.filter(s => esEstadoCiudadano(s.estado, "Pendiente")).length;
     document.getElementById("totalResueltas").textContent =
-        misSolicitudes.filter(s => s.estado === "Resuelta").length;
+        misSolicitudes.filter(s => esEstadoCiudadano(s.estado, "Resuelta")).length;
 
     if (resultados.length === 0) {
         listaSolicitudes.innerHTML = `
@@ -105,13 +153,17 @@ function renderizarMisSolicitudes() {
         return;
     }
 
-    listaSolicitudes.innerHTML = resultados.map(s => `
+    listaSolicitudes.innerHTML = resultados.map(s => {
+        const nota = notaSeguimientoCiudadano(s);
+
+        return `
         <article class="sc-solicitud">
             <div class="sc-solicitud-cabecera">
                 <div>
                     <h3>${escaparHtmlCiudadano(s.titulo)}</h3>
                     <div class="sc-meta">
                         <span>${escaparHtmlCiudadano(s.categoria)}</span>
+                        <span>Departamento: ${escaparHtmlCiudadano(s.departamento || "Sin departamento")}</span>
                         <span>Publicada: ${fechaSolicitudCiudadano(s.fechaPublicacion)}</span>
                         <span>Prioridad: ${escaparHtmlCiudadano(s.prioridad)}</span>
                     </div>
@@ -121,17 +173,20 @@ function renderizarMisSolicitudes() {
                 </span>
             </div>
             <p class="sc-descripcion">${escaparHtmlCiudadano(s.descripcion)}</p>
+            ${nota ? `<p class="sc-nota">${escaparHtmlCiudadano(nota)}</p>` : ""}
             <div class="sc-acciones">
-                <button type="button" class="sc-btn-accion" data-accion="editar" data-id="${s.idSolicitud}">Editar</button>
-                <button type="button" class="sc-btn-accion eliminar" data-accion="eliminar" data-id="${s.idSolicitud}">Eliminar</button>
+                ${botonAccionCiudadano(s, "editar", "Editar", s.puedeEditar, "Solo puedes editar solicitudes pendientes o activas sin ayuda en proceso.")}
+                ${botonAccionCiudadano(s, "cancelar", "Cancelar solicitud", s.puedeCancelar, "Solo puedes cancelar solicitudes pendientes o activas sin ayuda en proceso.")}
+                ${botonAccionCiudadano(s, "eliminar", "Eliminar", s.puedeEliminar, "No puede eliminarse porque tiene ayudas registradas; puedes cancelarla.", "eliminar")}
             </div>
-        </article>
-    `).join("");
+        </article>`;
+    }).join("");
 }
 
-async function cargarCategoriasCiudadano() {
+async function cargarCatalogosSolicitudCiudadano() {
     const datos = await solicitarApiCiudadano(`${API_SOLICITUDES_CIUDADANO}/catalogos`);
     const categorias = datos?.categorias || [];
+    const departamentos = datos?.departamentos || [];
 
     selectorCategoriaCiudadano.replaceChildren();
     const inicial = document.createElement("option");
@@ -150,6 +205,29 @@ async function cargarCategoriasCiudadano() {
         selectorCategoriaCiudadano.disabled = true;
         throw new Error("No hay categorías activas disponibles. Contacta al administrador.");
     }
+
+    selectorDepartamentoCiudadano.replaceChildren();
+    const departamentoInicial = document.createElement("option");
+    departamentoInicial.value = "";
+    departamentoInicial.textContent = "Selecciona un departamento";
+    selectorDepartamentoCiudadano.appendChild(departamentoInicial);
+
+    departamentos.forEach(departamento => {
+        const opcion = document.createElement("option");
+        opcion.value = departamento.idDepartamento;
+        opcion.textContent = departamento.nombre;
+        selectorDepartamentoCiudadano.appendChild(opcion);
+    });
+
+    departamentoPredeterminadoIdCiudadano = datos?.departamentoPredeterminadoId
+        ? String(datos.departamentoPredeterminadoId)
+        : "";
+    selectorDepartamentoCiudadano.value = departamentoPredeterminadoIdCiudadano;
+
+    if (departamentos.length === 0) {
+        selectorDepartamentoCiudadano.disabled = true;
+        throw new Error("No hay departamentos disponibles. Ejecuta la actualización de base de datos.");
+    }
 }
 
 async function cargarMisSolicitudes() {
@@ -162,6 +240,8 @@ function limpiarFormularioSolicitudCiudadano() {
     document.getElementById("solicitudId").value = "";
     document.getElementById("tituloModal").textContent = "Nueva solicitud";
     botonGuardarSolicitud.textContent = "Publicar solicitud";
+    selectorDepartamentoCiudadano.value = departamentoPredeterminadoIdCiudadano;
+    selectorPrioridadCiudadano.value = "Media";
     mostrarMensajeSolicitudCiudadano("");
 }
 
@@ -172,7 +252,7 @@ function abrirNuevaSolicitudCiudadano() {
 
 function editarMiSolicitudCiudadano(id) {
     const solicitud = misSolicitudes.find(s => s.idSolicitud === id);
-    if (!solicitud) return;
+    if (!solicitud || !solicitud.puedeEditar) return;
 
     limpiarFormularioSolicitudCiudadano();
     document.getElementById("solicitudId").value = solicitud.idSolicitud;
@@ -180,27 +260,46 @@ function editarMiSolicitudCiudadano(id) {
     document.getElementById("tituloSolicitud").value = solicitud.titulo;
     document.getElementById("descripcionSolicitud").value = solicitud.descripcion;
     selectorCategoriaCiudadano.value = String(solicitud.idCategoria ?? "");
+    selectorDepartamentoCiudadano.value = String(solicitud.idDepartamento ?? "");
+    selectorPrioridadCiudadano.value =
+        ["Alta", "Media", "Baja"].find(p => esEstadoCiudadano(p, solicitud.prioridad)) || "Media";
     botonGuardarSolicitud.textContent = "Guardar cambios";
     modalSolicitudCiudadano.showModal();
 }
 
 async function eliminarMiSolicitudCiudadano(id) {
     const solicitud = misSolicitudes.find(s => s.idSolicitud === id);
-    if (!solicitud) return;
+    if (!solicitud || !solicitud.puedeEliminar) return;
 
-    const confirmar = confirm(`¿Deseas eliminar tu solicitud «${solicitud.titulo}»?`);
+    const confirmar = await Modales.confirmar({ titulo: "¿Eliminar tu solicitud?", mensaje: `Se eliminará «${solicitud.titulo}». Esta acción no se puede deshacer.`, textoConfirmar: "Eliminar solicitud" });
     if (!confirmar) return;
 
     try {
-        await solicitarApiCiudadano(`${API_SOLICITUDES_CIUDADANO}/${id}`, {
+        const resultado = await solicitarApiCiudadano(`${API_SOLICITUDES_CIUDADANO}/${id}`, {
             method: "DELETE"
         });
         await cargarMisSolicitudes();
-        mensajePaginaCiudadano.textContent = "La solicitud se eliminó correctamente.";
-        mensajePaginaCiudadano.style.color = "#25834f";
+        mostrarMensajePaginaCiudadano(resultado?.mensaje || "La solicitud se eliminó correctamente.");
     } catch (error) {
-        mensajePaginaCiudadano.textContent = error.message;
-        mensajePaginaCiudadano.style.color = "#c0392b";
+        mostrarMensajePaginaCiudadano(error.message, true);
+    }
+}
+
+async function cancelarMiSolicitudCiudadano(id) {
+    const solicitud = misSolicitudes.find(s => s.idSolicitud === id);
+    if (!solicitud || !solicitud.puedeCancelar) return;
+
+    const confirmar = await Modales.confirmar({ titulo: "¿Cancelar tu solicitud?", mensaje: `«${solicitud.titulo}» se conservará en tu historial como Cancelada.`, textoConfirmar: "Cancelar solicitud", textoCancelar: "Volver" });
+    if (!confirmar) return;
+
+    try {
+        const resultado = await solicitarApiCiudadano(`${API_SOLICITUDES_CIUDADANO}/${id}/cancelar`, {
+            method: "PUT"
+        });
+        await cargarMisSolicitudes();
+        mostrarMensajePaginaCiudadano(resultado?.mensaje || "Tu solicitud se canceló.");
+    } catch (error) {
+        mostrarMensajePaginaCiudadano(error.message, true);
     }
 }
 
@@ -212,11 +311,13 @@ formularioSolicitudCiudadano.addEventListener("submit", async evento => {
     const id = document.getElementById("solicitudId").value;
     const datos = {
         idCategoria: Number(selectorCategoriaCiudadano.value),
+        idDepartamento: Number(selectorDepartamentoCiudadano.value),
+        prioridad: selectorPrioridadCiudadano.value,
         titulo: document.getElementById("tituloSolicitud").value.trim(),
         descripcion: document.getElementById("descripcionSolicitud").value.trim()
     };
 
-    if (!datos.idCategoria || !datos.titulo || !datos.descripcion) {
+    if (!datos.idCategoria || !datos.idDepartamento || !datos.prioridad || !datos.titulo || !datos.descripcion) {
         mostrarMensajeSolicitudCiudadano("Completa todos los campos obligatorios.", true);
         return;
     }
@@ -225,7 +326,7 @@ formularioSolicitudCiudadano.addEventListener("submit", async evento => {
     botonGuardarSolicitud.textContent = "Guardando...";
 
     try {
-        await solicitarApiCiudadano(
+        const resultado = await solicitarApiCiudadano(
             id ? `${API_SOLICITUDES_CIUDADANO}/${id}` : API_SOLICITUDES_CIUDADANO,
             {
                 method: id ? "PUT" : "POST",
@@ -237,10 +338,9 @@ formularioSolicitudCiudadano.addEventListener("submit", async evento => {
         limpiarFormularioSolicitudCiudadano();
         await cargarMisSolicitudes();
 
-        mensajePaginaCiudadano.textContent = id
-            ? "Tu solicitud se actualizó correctamente."
-            : "Tu solicitud se publicó correctamente.";
-        mensajePaginaCiudadano.style.color = "#25834f";
+        mostrarMensajePaginaCiudadano(
+            resultado?.mensaje ||
+            (id ? "Tu solicitud se actualizó correctamente." : "Tu solicitud se publicó correctamente."));
     } catch (error) {
         mostrarMensajeSolicitudCiudadano(error.message, true);
     } finally {
@@ -260,18 +360,19 @@ document.getElementById("filtroEstado").addEventListener("change", renderizarMis
 
 listaSolicitudes.addEventListener("click", evento => {
     const boton = evento.target.closest("button[data-accion]");
-    if (!boton) return;
+    if (!boton || boton.disabled) return;
 
     const id = Number(boton.dataset.id);
     if (!Number.isInteger(id) || id <= 0) return;
 
     if (boton.dataset.accion === "editar") editarMiSolicitudCiudadano(id);
+    if (boton.dataset.accion === "cancelar") cancelarMiSolicitudCiudadano(id);
     if (boton.dataset.accion === "eliminar") eliminarMiSolicitudCiudadano(id);
 });
 
 async function inicializarSolicitudesCiudadano() {
     try {
-        await cargarCategoriasCiudadano();
+        await cargarCatalogosSolicitudCiudadano();
         await cargarMisSolicitudes();
     } catch (error) {
         console.error("Error al cargar el módulo ciudadano de solicitudes:", error);

@@ -32,9 +32,6 @@
 .cm-acciones button.danger { color:#a12f39; background:#fff6f6; border-color:#f0d4d7; }
 .cm-vacio,.cm-cargando { grid-column:1/-1; padding:32px 16px; text-align:center; color:#8190a4; font-size:13px; }
 .cm-mensaje { min-height:20px; margin:8px 0; font-size:12px; color:#a12f39; }
-.cm-modal { width:min(620px,calc(100% - 28px)); max-height:90vh; overflow:auto; margin:auto; padding:0; border:0; border-radius:14px; box-shadow:0 20px 65px rgba(14,32,55,.25); }
-.cm-modal::backdrop { background:rgba(14,28,46,.56); }
-.cm-form { padding:25px; }
 .cm-modal-cabecera { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:20px; }
 .cm-modal-cabecera h2 { color:#172d50; font-size:21px; margin-top:5px; }
 .cm-cerrar { width:34px; height:34px; border:0; border-radius:8px; background:#eef3f9; color:#34516f; font-size:22px; cursor:pointer; }
@@ -49,12 +46,11 @@
 .cm-notice strong { display:block; color:#172d50; margin-bottom:5px; }
 .cm-card .cm-propietario { color:#25834f; font-size:10px; font-weight:700; }
 @media(max-width:1000px){ .cm-contenido{padding:24px}.cm-lista{grid-template-columns:1fr 1fr} }
-@media(max-width:700px){ .cm-contenido{padding:18px}.cm-intro{align-items:flex-start;flex-direction:column;padding:22px}.cm-resumen{grid-template-columns:1fr}.cm-lista{grid-template-columns:1fr}.cm-panel{padding:16px}.cm-filtros{width:100%}.cm-filtros input,.cm-filtros select{min-width:100%}.cm-form{padding:18px} }
+@media(max-width:700px){ .cm-contenido{padding:18px}.cm-intro{align-items:flex-start;flex-direction:column;padding:22px}.cm-resumen{grid-template-columns:1fr}.cm-lista{grid-template-columns:1fr}.cm-panel{padding:16px}.cm-filtros{width:100%}.cm-filtros input,.cm-filtros select{min-width:100%} }
 html[data-theme="dark"] .cm-panel,html[data-theme="dark"] .cm-resumen article,html[data-theme="dark"] .cm-card{background:#1b2d43;border-color:#344c69}
 html[data-theme="dark"] .cm-panel-cabecera h2,html[data-theme="dark"] .cm-card h3,html[data-theme="dark"] .cm-resumen strong{color:#e5edf7}
 html[data-theme="dark"] .cm-panel-cabecera p,html[data-theme="dark"] .cm-card p,html[data-theme="dark"] .cm-meta,html[data-theme="dark"] .cm-resumen span{color:#b5c3d4}
 html[data-theme="dark"] .cm-filtros input,html[data-theme="dark"] .cm-filtros select,html[data-theme="dark"] .cm-campo input,html[data-theme="dark"] .cm-campo select,html[data-theme="dark"] .cm-campo textarea{background:#17283d;color:#e5edf7;border-color:#405775}
-html[data-theme="dark"] .cm-modal{background:#1b2d43;color:#e5edf7}
 html[data-theme="dark"] .cm-modal-cabecera h2,html[data-theme="dark"] .cm-campo label{color:#e5edf7}
 html[data-theme="dark"] .cm-notice{background:#1d3049;border-color:#344c69;color:#b5c3d4}
 html[data-theme="dark"] .cm-notice strong{color:#e5edf7}

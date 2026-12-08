@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -19,6 +19,9 @@ public partial class SolicitudesAyudum
 
     [Column("id_categoria")]
     public int? IdCategoria { get; set; }
+
+    [Column("id_departamento")]
+    public int? IdDepartamento { get; set; }
 
     [Column("id_ubicacion")]
     public int? IdUbicacion { get; set; }
@@ -52,6 +55,10 @@ public partial class SolicitudesAyudum
     [ForeignKey("IdCategoria")]
     [InverseProperty("SolicitudesAyuda")]
     public virtual Categoria? IdCategoriaNavigation { get; set; }
+
+    [ForeignKey("IdDepartamento")]
+    [InverseProperty("SolicitudesAyuda")]
+    public virtual Departamento? IdDepartamentoNavigation { get; set; }
 
     [ForeignKey("IdUbicacion")]
     [InverseProperty("SolicitudesAyuda")]

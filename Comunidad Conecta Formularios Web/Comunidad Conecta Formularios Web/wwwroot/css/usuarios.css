@@ -28,74 +28,17 @@
         cursor: pointer;
     }
 
-    /* Contenido principal: la barra lateral se define en inicio.css */
-    .pagina-modulo .zona-principal {
-        display: block;
-        flex: 1 1 auto;
-        width: auto;
-        min-width: 0;
-        padding: 32px;
-        background: #f5f7fb;
-    }
-
-    .pagina-modulo .barra-superior {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 20px;
-        width: 100%;
-        margin-bottom: 28px;
-    }
-
-        .pagina-modulo .barra-superior .miga {
-            margin-bottom: 9px;
-            color: #78869a;
-            font-size: 12px;
-        }
-
-        .pagina-modulo .barra-superior h1 {
-            margin: 0;
-            color: #172d50;
-            font-size: 28px;
-            line-height: 1.25;
-        }
-
-    .pagina-modulo .perfil {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        flex-shrink: 0;
-    }
-
-    .pagina-modulo .perfil-info strong,
-    .pagina-modulo .perfil-info span {
-        display: block;
-    }
-
-    .pagina-modulo .perfil-info strong {
-        color: #26364b;
-        font-size: 13px;
-    }
-
-    .pagina-modulo .perfil-info span {
-        margin-top: 4px;
-        color: #78869a;
-        font-size: 11px;
-    }
+    /* Contenido principal: la barra lateral y el encabezado se definen en
+       inicio.css e interfaz.css, igual que en el resto del panel */
 
     /* Presentación del módulo */
     .pagina-modulo .modulo-intro {
         display: flex;
-        align-items: center;
+        align-items: flex-end;
         justify-content: space-between;
         gap: 24px;
         width: 100%;
-        padding: 28px;
         margin-bottom: 24px;
-        border: 1px solid #e4eaf3;
-        border-radius: 17px;
-        background: #fff;
-        box-shadow: 0 5px 20px rgb(23 45 80 / 4%);
     }
 
         .pagina-modulo .modulo-intro > div {
@@ -103,8 +46,10 @@
         }
 
     .pagina-modulo .etiqueta {
-        display: inline-block;
-        margin-bottom: 12px;
+        display: block;
+        margin-bottom: 6px;
+        padding: 0;
+        border: 0;
         color: #2868a5;
         font-size: 10px;
         font-weight: 800;
@@ -166,8 +111,8 @@
     /* Tarjetas de resumen */
     .pagina-modulo .resumen-donaciones {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 17px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
         width: 100%;
         margin-bottom: 26px;
     }
@@ -262,9 +207,7 @@
         }
 
             .pagina-modulo .filtros-tabla input:focus,
-            .pagina-modulo .filtros-tabla select:focus,
-            .pagina-modulo .campo input:focus,
-            .pagina-modulo .campo select:focus {
+            .pagina-modulo .filtros-tabla select:focus {
                 border-color: #2868a5;
                 box-shadow: 0 0 0 3px rgb(40 104 165 / 10%);
             }
@@ -399,76 +342,8 @@
         font-size: 11px;
     }
 
-    /* Modales */
-    .pagina-modulo .modal {
-        position: fixed;
-        z-index: 1000;
-        inset: 0;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        overflow-y: auto;
-        padding: 22px;
-        background: rgba(13, 28, 49, 0.38);
-        backdrop-filter: blur(7px);
-        -webkit-backdrop-filter: blur(7px);
-    }
-
-        .pagina-modulo .modal.mostrar {
-            display: flex;
-        }
-
-    .pagina-modulo .modal-contenido {
-        width: 100%;
-        max-width: 650px;
-        max-height: calc(100vh - 44px);
-        overflow-y: auto;
-        padding: 28px;
-        border-radius: 16px;
-        background: #fff;
-        box-shadow: 0 20px 65px rgb(0 0 0 / 20%);
-    }
-
-    .pagina-modulo .modal-detalle {
-        max-width: 520px;
-    }
-
-    .pagina-modulo .modal-encabezado {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 15px;
-        margin-bottom: 24px;
-    }
-
-        .pagina-modulo .modal-encabezado h2 {
-            color: #172d50;
-            font-size: 21px;
-        }
-
-        .pagina-modulo .modal-encabezado p {
-            margin-top: 7px;
-            color: #78869a;
-            font-size: 12px;
-        }
-
-    .pagina-modulo .modal-cerrar {
-        display: grid;
-        place-items: center;
-        width: 35px;
-        height: 35px;
-        flex: 0 0 35px;
-        border: none;
-        border-radius: 8px;
-        background: #f0f3f8;
-        color: #40516a;
-        font-size: 25px;
-        line-height: 1;
-    }
-
-        .pagina-modulo .modal-cerrar:hover {
-            background: #e2e9f3;
-        }
+    /* Modales: el marco, la posición, la cabecera y los campos
+       provienen del sistema global de modales (interfaz.css). */
 
     /* Formulario de crear y editar */
     .pagina-modulo .formulario-grid {
@@ -490,28 +365,6 @@
             font-size: 12px;
             font-weight: 700;
         }
-
-        .pagina-modulo .campo input,
-        .pagina-modulo .campo select {
-            width: 100%;
-            min-height: 43px;
-            padding: 0 12px;
-            border: 1px solid #dce4ef;
-            border-radius: 8px;
-            outline: none;
-            background: #fff;
-            color: #26364b;
-            font-size: 12px;
-        }
-
-    .pagina-modulo .modal-acciones {
-        display: flex;
-        justify-content: flex-end;
-        gap: 10px;
-        margin-top: 27px;
-        padding-top: 20px;
-        border-top: 1px solid #edf0f5;
-    }
 
     /* Detalle del usuario */
     .pagina-modulo .detalle-usuario {
@@ -559,37 +412,16 @@
 
 /* Adaptación para pantallas medianas */
 @media (max-width: 1150px) {
-    .pagina-modulo .zona-principal {
-        padding: 24px;
-    }
-
     .pagina-modulo .resumen-donaciones {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
 /* Adaptación para móviles: no se modifica la barra lateral */
 @media (max-width: 760px) {
-    .pagina-modulo .zona-principal {
-        padding: 20px 15px;
-    }
-
-    .pagina-modulo .barra-superior {
-        align-items: flex-start;
-    }
-
-        .pagina-modulo .barra-superior h1 {
-            font-size: 23px;
-        }
-
-    .pagina-modulo .perfil-info {
-        display: none;
-    }
-
     .pagina-modulo .modulo-intro {
         align-items: flex-start;
         flex-direction: column;
-        padding: 22px;
     }
 
         .pagina-modulo .modulo-intro .btn-principal {
@@ -628,32 +460,12 @@
         grid-template-columns: 1fr;
         gap: 14px;
     }
-
-    .pagina-modulo .modal-contenido {
-        padding: 21px;
-    }
 }
 
 @media (max-width: 420px) {
     .pagina-modulo .resumen-donaciones {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: 1fr;
     }
-
-    .pagina-modulo .barra-superior {
-        gap: 10px;
-    }
-
-        .pagina-modulo .barra-superior h1 {
-            font-size: 20px;
-        }
-
-    .pagina-modulo .modal-acciones {
-        flex-direction: column-reverse;
-    }
-
-        .pagina-modulo .modal-acciones button {
-            width: 100%;
-        }
 }
 /* Efecto hover para estadísticas de usuarios */
 .pagina-modulo .resumen-card {
@@ -671,18 +483,34 @@ html[data-theme="dark"] .pagina-modulo .resumen-card:hover {
     border-color: #58779d;
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
 }
-/* Desenfoque del fondo del detalle de usuario */
-body.pagina-modulo #modalDetalleUsuario {
-    background: rgba(9, 21, 39, 0.34) !important;
 
-    backdrop-filter: blur(10px) saturate(120%) !important;
-    -webkit-backdrop-filter: blur(10px) saturate(120%) !important;
+/* Fotografía de solo lectura y casilla para quitarla */
+.campo input[readonly] {
+    background: #f4f6fa;
+    color: #64748b;
+    cursor: default;
 }
-/* Desenfoque compartido para Ver y Editar */
 
-body.pagina-modulo #modalUsuario,
-body.pagina-modulo #modalDetalleUsuario {
-    background-color: rgba(9, 21, 39, 0.38) !important;
-    backdrop-filter: blur(10px) saturate(120%) !important;
-    -webkit-backdrop-filter: blur(10px) saturate(120%) !important;
+.campo .campo-casilla {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+    .campo .campo-casilla input {
+        width: auto;
+        height: auto;
+        margin: 0;
+    }
+
+.campo select {
+    width: 100%;
+}
+
+html[data-theme="dark"] .campo input[readonly] {
+    background: #1b2a40;
+    color: #9fb0c5;
 }

@@ -39,8 +39,21 @@ const textoResultados = document.getElementById("textoResultados");
 const contenidoDetalles = document.getElementById("contenidoDetalles");
 const detalleTitulo = document.getElementById("detalleTitulo");
 
+// Participantes y asistencia
+const modalParticipantes = document.getElementById("modalParticipantes");
+const tablaParticipantes = document.getElementById("tablaParticipantes");
+const tituloParticipantes = document.getElementById("tituloParticipantes");
+const resumenParticipantes = document.getElementById("resumenParticipantes");
+const mensajeParticipantes = document.getElementById("mensajeParticipantes");
+const btnCerrarParticipantes = document.getElementById("btnCerrarParticipantes");
+
+const ESTADO_INSCRITO = "Inscrito";
+const ESTADO_ASISTIO = "Asistió";
+const ESTADO_CANCELADO = "Cancelado";
+
 // Datos procedentes de SQL Server
 let actividades = [];
+let actividadParticipantesId = null;
 
 let catalogos = {
     usuarios: [],
@@ -96,7 +109,15 @@ async function realizarPeticion(url, opciones = {}) {
                 resultado.title ||
                 mensaje;
 
-            if (resultado.errors) {
+            if (resultado.errores && typeof resultado.errores === "object") {
+                const errores = [...new Set(
+                    Object.values(resultado.errores).flat().filter(Boolean)
+                )];
+
+                if (errores.length > 1) {
+                    mensaje = errores.join(" ");
+                }
+            } else if (resultado.errors) {
                 const errores = Object.values(resultado.errors)
                     .flat()
                     .join(" ");
@@ -349,11 +370,12 @@ function renderizarTabla(registros) {
 
                 <td>
                     <span class="cupos-actividad">
-                        ${actividad.participantesRegistrados}
-                        / ${actividad.cupos}
+                        ${escaparHTML(actividad.participantesRegistrados)}
+                        / ${escaparHTML(actividad.cupos)}
 
                         <small>
-                            ${actividad.cuposDisponibles} disponibles
+                            ${escaparHTML(actividad.cuposDisponibles)} disponibles<br>
+                            ${escaparHTML(actividad.asistencias ?? 0)} asistencias
                         </small>
                     </span>
                 </td>
@@ -375,6 +397,16 @@ function renderizarTabla(registros) {
                             title="Ver detalles"
                             aria-label="Ver detalles">
                             ◉
+                        </button>
+
+                        <button
+                            type="button"
+                            class="btn-accion"
+                            data-accion="participantes"
+                            data-id="${actividad.idActividad}"
+                            title="Participantes y asistencia"
+                            aria-label="Participantes y asistencia">
+                            ☷
                         </button>
 
                         <button
@@ -669,7 +701,12 @@ function verDetalles(id) {
 
         <p>
             <strong>Cupos disponibles:</strong>
-            ${actividad.cuposDisponibles}
+            ${escaparHTML(actividad.cuposDisponibles)}
+        </p>
+
+        <p>
+            <strong>Asistencias registradas:</strong>
+            ${escaparHTML(actividad.asistencias ?? 0)}
         </p>
 
         <p>
@@ -703,9 +740,11 @@ async function eliminarActividad(id) {
         return;
     }
 
-    const confirmar = confirm(
-        `¿Estás seguro de eliminar la actividad "${actividad.titulo}"? Esta acción no se puede deshacer.`
-    );
+    const confirmar = await Modales.confirmar({
+        titulo: "¿Eliminar la actividad?",
+        mensaje: `Se eliminará «${actividad.titulo}». Esta acción no se puede deshacer.`,
+        textoConfirmar: "Eliminar actividad"
+    });
 
     if (!confirmar) return;
 
@@ -743,6 +782,10 @@ tablaActividades.addEventListener("click", event => {
         verDetalles(id);
     }
 
+    if (accion === "participantes") {
+        abrirParticipantes(id);
+    }
+
     if (accion === "editar") {
         prepararEdicion(id);
     }
@@ -766,6 +809,183 @@ btnCancelar.addEventListener("click", () => {
 
 btnCerrarDetalle.addEventListener("click", () => {
     cerrarModal(modalDetalles);
+});
+
+btnCerrarParticipantes.addEventListener("click", () => {
+    cerrarModal(modalParticipantes);
+});
+
+// --------------------------------------------------
+// PARTICIPANTES Y ASISTENCIA
+// --------------------------------------------------
+
+function mostrarMensajeParticipantes(mensaje, tipo = "error") {
+    mensajeParticipantes.textContent = mensaje;
+    mensajeParticipantes.className = `mensaje ${tipo}`;
+}
+
+function claseParticipacion(estado) {
+    if (estado === ESTADO_ASISTIO) return "estado-finalizada";
+    if (estado === ESTADO_CANCELADO) return "estado-cancelada";
+    return "estado-en-curso";
+}
+
+function botonParticipacion(participante, estado, simbolo, titulo) {
+    return `
+        <button
+            type="button"
+            class="btn-accion"
+            data-participacion="${escaparHTML(participante.idParticipacion)}"
+            data-estado="${escaparHTML(estado)}"
+            title="${escaparHTML(titulo)}"
+            aria-label="${escaparHTML(titulo)}">
+            ${simbolo}
+        </button>
+    `;
+}
+
+function renderizarParticipantes(datos) {
+    const actividad = datos?.actividad || {};
+    const participantes = Array.isArray(datos?.participantes)
+        ? datos.participantes
+        : [];
+
+    const inscritos = participantes.filter(p => p.estado === ESTADO_INSCRITO).length;
+    const asistencias = participantes.filter(p => p.estado === ESTADO_ASISTIO).length;
+    const cancelados = participantes.filter(p => p.estado === ESTADO_CANCELADO).length;
+    const ocupados = inscritos + asistencias;
+
+    tituloParticipantes.textContent = actividad.titulo || "Participantes";
+
+    resumenParticipantes.textContent =
+        `${formatearFecha(actividad.fecha)} · ${actividad.estado || "Sin estado"} · ` +
+        `${ocupados} de ${actividad.cupos ?? 0} cupos ocupados · ` +
+        `${asistencias} asistencia(s) · ${cancelados} cancelación(es)`;
+
+    if (participantes.length === 0) {
+        tablaParticipantes.innerHTML = `
+            <tr>
+                <td colspan="5" class="sin-resultados">
+                    Todavía no hay ciudadanos inscritos en esta actividad.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tablaParticipantes.innerHTML = participantes.map(p => {
+        const acciones = [];
+
+        if (p.estado !== ESTADO_ASISTIO) {
+            acciones.push(botonParticipacion(p, ESTADO_ASISTIO, "✓", "Registrar asistencia"));
+        }
+
+        if (p.estado !== ESTADO_INSCRITO) {
+            acciones.push(botonParticipacion(p, ESTADO_INSCRITO, "↺", "Volver a Inscrito"));
+        }
+
+        if (p.estado !== ESTADO_CANCELADO) {
+            acciones.push(botonParticipacion(p, ESTADO_CANCELADO, "×", "Cancelar inscripción"));
+        }
+
+        return `
+            <tr>
+                <td>
+                    <strong>${escaparHTML(p.nombreCompleto)}</strong>
+                    <small class="dato-secundario">${escaparHTML(p.correo || "Sin correo")}</small>
+                </td>
+                <td>${escaparHTML(p.departamento || "Sin departamento")}</td>
+                <td>${formatearFecha(p.fechaRegistro)}</td>
+                <td>
+                    <span class="estado ${claseParticipacion(p.estado)}">
+                        ${escaparHTML(p.estado)}
+                    </span>
+                </td>
+                <td>
+                    <div class="acciones">${acciones.join("")}</div>
+                </td>
+            </tr>
+        `;
+    }).join("");
+}
+
+async function cargarParticipantes(id) {
+    tablaParticipantes.innerHTML = `
+        <tr>
+            <td colspan="5" class="sin-resultados">Cargando participantes...</td>
+        </tr>
+    `;
+
+    const datos = await realizarPeticion(
+        `${API_ACTIVIDADES}/${id}/participantes`
+    );
+
+    renderizarParticipantes(datos);
+}
+
+async function abrirParticipantes(id) {
+    actividadParticipantesId = Number(id);
+    mostrarMensajeParticipantes("", "");
+    resumenParticipantes.textContent = "";
+    abrirModal(modalParticipantes);
+
+    try {
+        await cargarParticipantes(actividadParticipantesId);
+    } catch (error) {
+        console.error("Error al cargar participantes:", error);
+        tablaParticipantes.innerHTML = `
+            <tr>
+                <td colspan="5" class="sin-resultados">
+                    ${escaparHTML(error.message)}
+                </td>
+            </tr>
+        `;
+    }
+}
+
+tablaParticipantes.addEventListener("click", async event => {
+    const boton = event.target.closest("button[data-participacion]");
+
+    if (!boton || !actividadParticipantesId) return;
+
+    const estado = boton.dataset.estado;
+
+    if (estado === ESTADO_CANCELADO &&
+        !(await Modales.confirmar({
+            titulo: "¿Cancelar esta inscripción?",
+            mensaje: "El cupo quedará libre.",
+            textoConfirmar: "Cancelar inscripción",
+            textoCancelar: "Volver"
+        }))) {
+        return;
+    }
+
+    boton.disabled = true;
+
+    try {
+        const resultado = await realizarPeticion(
+            `${API_ACTIVIDADES}/${actividadParticipantesId}/participantes/${boton.dataset.participacion}`,
+            {
+                method: "PUT",
+                body: JSON.stringify({ estado })
+            }
+        );
+
+        await Promise.all([
+            cargarParticipantes(actividadParticipantesId),
+            cargarActividades()
+        ]);
+
+        mostrarMensajeParticipantes(
+            resultado?.mensaje || "Participación actualizada.",
+            "exito"
+        );
+
+    } catch (error) {
+        console.error("Error al actualizar la participación:", error);
+        mostrarMensajeParticipantes(error.message, "error");
+        boton.disabled = false;
+    }
 });
 
 // --------------------------------------------------

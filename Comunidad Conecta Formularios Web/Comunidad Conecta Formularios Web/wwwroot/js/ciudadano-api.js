@@ -25,7 +25,13 @@ window.CiudadanoApi = (() => {
         }
 
         if (!response.ok) {
-            throw new Error(data?.mensaje || data?.title || `Error HTTP ${response.status}`);
+            // Las respuestas de validación traen { mensaje, errores: { campo: [..] } }.
+            const errores = data?.errores && typeof data.errores === "object"
+                ? [...new Set(Object.values(data.errores).flat().filter(Boolean))]
+                : [];
+            throw new Error(
+                (errores.length > 1 ? errores.join(" ") : null) ||
+                data?.mensaje || errores[0] || data?.title || `Error HTTP ${response.status}`);
         }
         return data;
     }
@@ -51,6 +57,7 @@ window.CiudadanoApi = (() => {
 
     function statusClass(value) {
         const text = String(value || "").toLocaleLowerCase("es");
+        if (text.includes("cancel")) return "estado-cancelada";
         if (text.includes("final") || text.includes("resuelt") || text.includes("encontrad")) return "estado-disponible";
         if (text.includes("proceso") || text.includes("pendiente") || text.includes("programad")) return "estado-proceso";
         return "";

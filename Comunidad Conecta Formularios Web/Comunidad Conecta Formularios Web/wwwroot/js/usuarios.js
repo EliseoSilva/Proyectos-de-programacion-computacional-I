@@ -48,6 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const direccionUsuario = document.getElementById("direccionUsuario");
     const biografiaUsuario = document.getElementById("biografiaUsuario");
     const fotoUsuario = document.getElementById("fotoUsuario");
+    const quitarFotoUsuario = document.getElementById("quitarFotoUsuario");
     const rolUsuario = document.getElementById("rolUsuario");
 
     const campoContrasenaUsuario = document.getElementById("campoContrasenaUsuario");
@@ -141,16 +142,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function abrirModal(modal) {
 
-        modal.classList.add("mostrar");
-        modal.setAttribute("aria-hidden", "false");
+        window.Modales.abrir(modal);
 
     }
 
 
     function cerrarModal(modal) {
 
-        modal.classList.remove("mostrar");
-        modal.setAttribute("aria-hidden", "true");
+        window.Modales.cerrar(modal);
 
     }
 
@@ -411,6 +410,56 @@ document.addEventListener("DOMContentLoaded", () => {
         contrasenaUsuario.value = "";
         contrasenaUsuario.required = false;
 
+        if (quitarFotoUsuario) {
+            quitarFotoUsuario.checked = false;
+            quitarFotoUsuario.disabled = true;
+        }
+
+    }
+
+    function normalizarDepartamento(valor) {
+        return String(valor || "")
+            .normalize("NFD")
+            .replace(/[̀-ͯ]/g, "")
+            .trim()
+            .toLowerCase();
+    }
+
+    function seleccionarDepartamento(valor) {
+        if (!valor) {
+            departamentoUsuario.value = "";
+            return;
+        }
+
+        const buscado = normalizarDepartamento(valor);
+        const coincidencia = Array.from(departamentoUsuario.options)
+            .find(opcion => normalizarDepartamento(opcion.value) === buscado);
+
+        if (coincidencia) {
+            departamentoUsuario.value = coincidencia.value;
+            return;
+        }
+
+        const opcionHistorica = document.createElement("option");
+        opcionHistorica.value = valor;
+        opcionHistorica.textContent = `${valor} (fuera del catálogo)`;
+        departamentoUsuario.appendChild(opcionHistorica);
+        departamentoUsuario.value = valor;
+    }
+
+    async function cargarDepartamentos() {
+        try {
+            const departamentos = await realizarPeticion("/api/catalogos/departamentos");
+
+            departamentos.forEach(departamento => {
+                const opcion = document.createElement("option");
+                opcion.value = departamento.nombre;
+                opcion.textContent = departamento.nombre;
+                departamentoUsuario.appendChild(opcion);
+            });
+        } catch (error) {
+            console.warn("No fue posible cargar los departamentos:", error);
+        }
     }
 
 
@@ -462,12 +511,17 @@ document.addEventListener("DOMContentLoaded", () => {
         correoUsuario.value = usuario.correo ?? "";
 
         telefonoUsuario.value = usuario.telefono ?? "";
-        departamentoUsuario.value = usuario.departamento ?? "";
+        seleccionarDepartamento(usuario.departamento);
         direccionUsuario.value = usuario.direccion ?? "";
 
         rolUsuario.value = usuario.rol || "Ciudadano";
 
         fotoUsuario.value = usuario.foto ?? "";
+
+        if (quitarFotoUsuario) {
+            quitarFotoUsuario.checked = false;
+            quitarFotoUsuario.disabled = !usuario.foto;
+        }
         biografiaUsuario.value = usuario.biografia ?? "";
 
         // La contraseña solo se solicita al crear una cuenta.
@@ -581,9 +635,11 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        const confirmar = confirm(
-            `¿Seguro que deseas eliminar a ${usuario.nombre}? Esta acción no se puede deshacer.`
-        );
+        const confirmar = await window.Modales.confirmar({
+            titulo: "¿Eliminar al usuario?",
+            mensaje: `Se eliminará la cuenta de ${usuario.nombre}. Esta acción no se puede deshacer.`,
+            textoConfirmar: "Eliminar usuario"
+        });
 
         if (!confirmar) return;
 
@@ -700,7 +756,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     telefono: telefonoUsuario.value.trim() || null,
 
                     departamento:
-                        departamentoUsuario.value.trim() || null,
+                        departamentoUsuario.value || null,
 
                     direccion:
                         direccionUsuario.value.trim() || null,
@@ -708,8 +764,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     biografia:
                         biografiaUsuario.value.trim() || null,
 
-                    foto:
-                        fotoUsuario.value.trim() || null,
+                    foto: quitarFotoUsuario?.checked
+                        ? null
+                        : (fotoUsuario.value.trim() || null),
 
                     rol: rolUsuario.value
 
@@ -736,16 +793,13 @@ document.addEventListener("DOMContentLoaded", () => {
                     telefono: telefonoUsuario.value.trim() || null,
 
                     departamento:
-                        departamentoUsuario.value.trim() || null,
+                        departamentoUsuario.value || null,
 
                     direccion:
                         direccionUsuario.value.trim() || null,
 
                     biografia:
                         biografiaUsuario.value.trim() || null,
-
-                    foto:
-                        fotoUsuario.value.trim() || null,
 
                     contrasena: contrasenaUsuario.value
 
@@ -864,37 +918,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // =========================================
-    // CERRAR MODALES
-    // =========================================
-
-    [modalUsuario, modalDetalleUsuario].forEach(modal => {
-
-        modal.addEventListener("click", evento => {
-
-            if (evento.target === modal) {
-                cerrarModal(modal);
-            }
-
-        });
-
-    });
-
-    document.addEventListener("keydown", evento => {
-
-        if (evento.key === "Escape") {
-            cerrarModal(modalUsuario);
-            cerrarModal(modalDetalleUsuario);
-        }
-
-    });
-
-
-    // =========================================
     // INICIALIZACIÓN
     // =========================================
 
     async function inicializarUsuarios() {
 
+        await cargarDepartamentos();
         await cargarUsuarioActual();
         await cargarUsuarios();
 

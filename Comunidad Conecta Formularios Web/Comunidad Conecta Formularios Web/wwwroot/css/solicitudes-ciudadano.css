@@ -86,6 +86,8 @@
 .sc-estado { display: inline-flex; flex-shrink: 0; padding: 6px 10px; border-radius: 20px; background: #fff3df; color: #93601b; font-size: 10px; font-weight: 700; }
 .sc-estado.resuelta { background: #e2f4e8; color: #267448; }
 .sc-estado.proceso { background: #e4effc; color: #2868a5; }
+.sc-estado.cancelada { background: #fdeaea; color: #a33a3a; }
+.sc-nota { margin: 0 0 12px; padding: 9px 11px; border-radius: 7px; background: #f4f7fb; color: #5f7088; font-size: 11px; line-height: 1.5; }
 .sc-acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #edf0f4; }
 .sc-btn-accion { padding: 7px 11px; border: 1px solid #dce3ec; border-radius: 6px; background: #fff; color: #34516f; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
 .sc-btn-accion.eliminar { color: #b33b45; }
@@ -93,34 +95,12 @@
 .sc-vacio, .sc-cargando { padding: 32px 15px; color: #8190a4; text-align: center; font-size: 13px; }
 .sc-mensaje { min-height: 18px; margin-top: 10px; color: #25834f; font-size: 12px; }
 
-.sc-modal {
-    width: min(560px, calc(100% - 28px));
-    max-height: min(90vh, 760px);
-    /* El reset global aplica margin: 0 a todos los elementos.
-       Se restaura el margen automatico que centra los dialog nativos. */
-    position: fixed;
-    inset: 0;
-    margin: auto;
-    box-sizing: border-box;
-    padding: 0;
-    border: 0;
-    border-radius: 13px;
-    background: #fff;
-    color: #26364b;
-    box-shadow: 0 20px 65px rgba(10, 25, 45, .25);
-}
-.sc-modal::backdrop { background: rgba(12, 27, 46, .58); }
-
-@supports (height: 100dvh) {
-    .sc-modal {
-        max-height: min(90dvh, 760px);
-    }
-}
-.sc-formulario { padding: 25px; overflow-y: auto; }
 .sc-modal-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; margin-bottom: 22px; }
 .sc-modal-cabecera h2 { margin-top: 5px; color: #172d50; font-size: 20px; }
 .sc-btn-cerrar { width: 34px; height: 34px; border: 0; border-radius: 8px; background: #f0f3f7; color: #52647a; font-size: 24px; cursor: pointer; }
 .sc-campo { display: grid; gap: 7px; margin-bottom: 16px; }
+.sc-campos-datos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; }
+.sc-campos-datos .sc-campo { min-width: 0; }
 .sc-campo label { color: #34465d; font-size: 12px; font-weight: 700; }
 .sc-campo input, .sc-campo select, .sc-campo textarea {
     width: 100%;
@@ -156,15 +136,15 @@ html[data-theme="dark"] .sc-filtros input,
 html[data-theme="dark"] .sc-filtros select,
 html[data-theme="dark"] .sc-campo input,
 html[data-theme="dark"] .sc-campo select,
-html[data-theme="dark"] .sc-campo textarea,
-html[data-theme="dark"] .sc-modal { background: #1d3049; color: #e5edf7; border-color: #405775; }
-html[data-theme="dark"] .sc-formulario { background: #1d3049; }
+html[data-theme="dark"] .sc-campo textarea { background: #1d3049; color: #e5edf7; border-color: #405775; }
 html[data-theme="dark"] .sc-modal-cabecera h2,
 html[data-theme="dark"] .sc-campo label { color: #e5edf7; }
 html[data-theme="dark"] .sc-nota-privacidad { background: #293c55; color: #c1cede; }
 html[data-theme="dark"] .sc-btn-accion,
 html[data-theme="dark"] .sc-btn-secundario { background: #293c55; border-color: #405775; color: #e5edf7; }
 html[data-theme="dark"] .sc-acciones { border-color: #344c69; }
+html[data-theme="dark"] .sc-estado.cancelada { background: #512d37; color: #ffb4b4; }
+html[data-theme="dark"] .sc-nota { background: #233650; color: #b9c7d8; }
 
 @media (max-width: 900px) {
     .sc-listado-cabecera { flex-direction: column; }
@@ -181,5 +161,5 @@ html[data-theme="dark"] .sc-acciones { border-color: #344c69; }
     .sc-filtros input, .sc-filtros select { width: 100%; }
     .sc-solicitud-cabecera { flex-direction: column; }
     .sc-estado { align-self: flex-start; }
-    .sc-formulario { padding: 19px; }
+    .sc-campos-datos { grid-template-columns: 1fr; gap: 0; }
 }

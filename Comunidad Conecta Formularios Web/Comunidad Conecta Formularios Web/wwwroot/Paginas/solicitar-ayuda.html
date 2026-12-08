@@ -9,6 +9,9 @@
     <link rel="stylesheet" href="/css/estilos.css">
     <link rel="stylesheet" href="/css/inicio.css">
     <link rel="stylesheet" href="/css/solicitudes-ciudadano.css">
+    <link rel="stylesheet" href="/css/tema.css" id="estilosTemaGlobal">
+    <link rel="stylesheet" href="/css/interfaz.css">
+    <script src="/js/interfaz.js"></script>
 </head>
 <body class="pagina-inicio pagina-ciudadano pagina-solicitudes-ciudadano">
     <aside class="barra-lateral">
@@ -21,14 +24,16 @@
         </a>
 
         <p class="menu-titulo">MI ESPACIO</p>
-        <nav class="navegacion">
-            <a href="/paginas/inicio-ciudadano.html" class="enlace-menu"><span>⌂</span> Inicio</a>
-            <a href="/paginas/solicitar-ayuda.html" class="enlace-menu activo" aria-current="page"><span>▤</span> Solicitar ayuda</a>
-            <a href="/paginas/ofrecer-ayuda-ciudadano.html" class="enlace-menu"><span>✚</span> Ofrecer ayuda</a>
-            <a href="/paginas/donaciones-ciudadano.html" class="enlace-menu"><span>♡</span> Donaciones</a>
-            <a href="/paginas/mascotas-ciudadano.html" class="enlace-menu"><span>♧</span> Mascotas</a>
-            <a href="/paginas/actividades-ciudadano.html" class="enlace-menu"><span>▦</span> Actividades</a>
-            <a href="/paginas/perfil.html" class="enlace-menu"><span>♙</span> Mi perfil</a>
+        <nav class="navegacion" aria-label="Menú principal">
+            <a href="/paginas/inicio-ciudadano.html" class="enlace-menu"><span aria-hidden="true">⌂</span> Inicio</a>
+            <a href="/paginas/oportunidades.html" class="enlace-menu"><span aria-hidden="true">✦</span> Para mí</a>
+            <a href="/paginas/solicitar-ayuda.html" class="enlace-menu activo" aria-current="page"><span aria-hidden="true">▤</span> Solicitar ayuda</a>
+            <a href="/paginas/ofrecer-ayuda-ciudadano.html" class="enlace-menu"><span aria-hidden="true">✚</span> Ofrecer ayuda</a>
+            <a href="/paginas/donaciones-ciudadano.html" class="enlace-menu"><span aria-hidden="true">♡</span> Donaciones</a>
+            <a href="/paginas/reportes-ciudadano.html" class="enlace-menu"><span aria-hidden="true">⚑</span> Reportar problema</a>
+            <a href="/paginas/mascotas-ciudadano.html" class="enlace-menu"><span aria-hidden="true">♧</span> Mascotas</a>
+            <a href="/paginas/actividades-ciudadano.html" class="enlace-menu"><span aria-hidden="true">▦</span> Actividades</a>
+            <a href="/paginas/perfil.html" class="enlace-menu"><span aria-hidden="true">◉</span> Mi perfil</a>
         </nav>
 
         <div class="lateral-inferior">
@@ -98,6 +103,7 @@
                             <option value="Activa">Activa</option>
                             <option value="En proceso">En proceso</option>
                             <option value="Resuelta">Resuelta</option>
+                            <option value="Cancelada">Cancelada</option>
                         </select>
                     </div>
                 </div>
@@ -131,6 +137,25 @@
                 </select>
             </div>
 
+            <div class="sc-campos-datos">
+                <div class="sc-campo">
+                    <label for="departamentoSolicitud">Departamento</label>
+                    <select id="departamentoSolicitud" required>
+                        <option value="">Cargando departamentos...</option>
+                    </select>
+                </div>
+
+                <div class="sc-campo">
+                    <label for="prioridadSolicitudCiudadano">Prioridad</label>
+                    <select id="prioridadSolicitudCiudadano" required>
+                        <option value="Media" selected>Media</option>
+                        <option value="Alta">Alta</option>
+                        <option value="Baja">Baja</option>
+                    </select>
+                    <small>Selecciona la urgencia de la ayuda que necesitas.</small>
+                </div>
+            </div>
+
             <div class="sc-campo">
                 <label for="tituloSolicitud">Título de la solicitud</label>
                 <input type="text" id="tituloSolicitud" maxlength="100" placeholder="Ej. Necesito apoyo con alimentos" required>
@@ -142,7 +167,7 @@
                 <small>Máximo 500 caracteres.</small>
             </div>
 
-            <p class="sc-nota-privacidad">Tu solicitud se asociará automáticamente a tu cuenta. No incluyas contraseñas ni información personal sensible en la descripción.</p>
+            <p class="sc-nota-privacidad">Tu solicitud se asociará automáticamente a tu cuenta y comenzará en estado <strong>Pendiente</strong>. No incluyas contraseñas ni información personal sensible en la descripción.</p>
             <p id="mensajeSolicitud" class="sc-mensaje" role="status" aria-live="polite"></p>
 
             <div class="sc-modal-acciones">

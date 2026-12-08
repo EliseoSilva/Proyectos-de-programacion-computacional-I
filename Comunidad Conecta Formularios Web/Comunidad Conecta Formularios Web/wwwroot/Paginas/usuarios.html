@@ -8,6 +8,9 @@
     <link rel="stylesheet" href="/css/estilos.css">
     <link rel="stylesheet" href="/css/inicio.css">
     <link rel="stylesheet" href="/css/usuarios.css">
+    <link rel="stylesheet" href="/css/tema.css" id="estilosTemaGlobal">
+    <link rel="stylesheet" href="/css/interfaz.css">
+    <script src="/js/interfaz.js"></script>
 </head>
 
 <body class="pagina-inicio pagina-modulo">
@@ -24,44 +27,23 @@
 
         <p class="menu-titulo">MENÚ PRINCIPAL</p>
 
-        <nav class="navegacion">
-
-            <a href="/paginas/inicio.html" class="enlace-menu">
-                <span>⌂</span> Inicio
-            </a>
-
-            <a href="/paginas/donaciones.html" class="enlace-menu">
-                <span>♡</span> Donaciones
-            </a>
-
-            <a href="/paginas/solicitudes.html" class="enlace-menu">
-                <span>▤</span> Solicitudes
-            </a>
-
-            <a href="/paginas/ofrecer-ayuda.html" class="enlace-menu">
-                <span>✚</span> Ofrecer ayuda
-            </a>
-
-            <a href="/paginas/mascotas.html" class="enlace-menu">
-                <span>♧</span> Mascotas
-            </a>
-
-            <a href="/paginas/reportes.html" class="enlace-menu">
-                <span>▣</span> Reportes
-            </a>
-
-            <a href="/paginas/actividades.html" class="enlace-menu">
-                <span>▦</span> Actividades
-            </a>
-
-            <a href="/paginas/usuarios.html" class="enlace-menu activo">
-                <span>♙</span> Usuarios
-            </a>
-
-            <a href="/paginas/perfil.html" class="enlace-menu">
-                <span>♙</span> Mi perfil
-            </a>
-
+        <nav class="navegacion" aria-label="Menú principal">
+            <a href="/paginas/inicio.html" class="enlace-menu"><span aria-hidden="true">⌂</span> Inicio</a>
+            <p class="menu-seccion">GESTIÓN</p>
+            <a href="/paginas/solicitudes.html" class="enlace-menu"><span aria-hidden="true">▤</span> Solicitudes</a>
+            <a href="/paginas/ofrecer-ayuda.html" class="enlace-menu"><span aria-hidden="true">✚</span> Ofertas y ayudas</a>
+            <a href="/paginas/donaciones.html" class="enlace-menu"><span aria-hidden="true">♡</span> Donaciones</a>
+            <a href="/paginas/reportes.html" class="enlace-menu"><span aria-hidden="true">▣</span> Reportes comunitarios</a>
+            <a href="/paginas/actividades.html" class="enlace-menu"><span aria-hidden="true">▦</span> Actividades</a>
+            <a href="/paginas/mascotas.html" class="enlace-menu"><span aria-hidden="true">♧</span> Mascotas</a>
+            <p class="menu-seccion">CATÁLOGOS</p>
+            <a href="/paginas/categorias.html" class="enlace-menu"><span aria-hidden="true">▧</span> Categorías</a>
+            <a href="/paginas/habilidades.html" class="enlace-menu"><span aria-hidden="true">✦</span> Habilidades</a>
+            <a href="/paginas/ubicaciones.html" class="enlace-menu"><span aria-hidden="true">◎</span> Ubicaciones</a>
+            <a href="/paginas/usuarios.html" class="enlace-menu activo" aria-current="page"><span aria-hidden="true">♙</span> Usuarios</a>
+            <p class="menu-seccion">ANÁLISIS</p>
+            <a href="/paginas/reportes-analiticos.html" class="enlace-menu"><span aria-hidden="true">▥</span> Centro de reportes</a>
+            <a href="/paginas/perfil.html" class="enlace-menu"><span aria-hidden="true">◉</span> Mi perfil</a>
         </nav>
 
         <div class="lateral-inferior">
@@ -99,6 +81,8 @@
 
             </a>
         </header>
+
+        <section class="contenido-inicio">
 
         <!-- PRESENTACIÓN DEL MÓDULO -->
         <section class="modulo-intro">
@@ -191,10 +175,14 @@
 
         </section>
 
+        <footer class="pie-inicio">Comunidad Conecta © 2026 · Unidos para ayudar</footer>
+
+        </section>
+
     </main>
 
     <!-- MODAL: CREAR O EDITAR USUARIO -->
-    <div class="modal" id="modalUsuario" aria-hidden="true">
+    <dialog class="usuarios-modal" id="modalUsuario" aria-labelledby="tituloModalUsuario">
         <div class="modal-contenido">
 
             <div class="modal-encabezado">
@@ -255,8 +243,9 @@
 
                     <div class="campo">
                         <label for="departamentoUsuario">Departamento</label>
-                        <input type="text" id="departamentoUsuario" maxlength="100"
-                               placeholder="Ej. San Salvador">
+                        <select id="departamentoUsuario">
+                            <option value="">Sin departamento</option>
+                        </select>
                     </div>
 
                     <div class="campo">
@@ -274,9 +263,14 @@
                     </div>
 
                     <div class="campo">
-                        <label for="fotoUsuario">Foto (ruta o URL)</label>
+                        <label for="fotoUsuario">Fotografía registrada</label>
                         <input type="text" id="fotoUsuario" maxlength="255"
-                               placeholder="Ej. fotos/ana.jpg">
+                               readonly
+                               placeholder="La persona usuaria carga su foto desde su perfil">
+                        <label class="campo-casilla" for="quitarFotoUsuario">
+                            <input type="checkbox" id="quitarFotoUsuario">
+                            Quitar la fotografía actual
+                        </label>
                     </div>
 
                     <div class="campo">
@@ -301,15 +295,15 @@
 
             </form>
         </div>
-    </div>
+    </dialog>
 
     <!-- MODAL: DETALLE DEL USUARIO -->
-    <div class="modal" id="modalDetalleUsuario" aria-hidden="true">
+    <dialog class="usuarios-modal usuarios-modal-detalle" id="modalDetalleUsuario" aria-labelledby="tituloDetalleUsuario" data-cerrar-fuera="true">
         <div class="modal-contenido modal-detalle">
 
             <div class="modal-encabezado">
                 <div>
-                    <h2>Detalle del usuario</h2>
+                    <h2 id="tituloDetalleUsuario">Detalle del usuario</h2>
                     <p>Información del registro seleccionado.</p>
                 </div>
 
@@ -334,14 +328,11 @@
             </div>
 
         </div>
-    </div>
+    </dialog>
     <!-- Modal de avisos de usuarios -->
-    <div class="modal"
-         id="modalAvisoUsuario"
-         role="dialog"
-         aria-modal="true"
-         aria-labelledby="tituloAvisoUsuario"
-         aria-hidden="true">
+    <dialog class="usuarios-modal usuarios-modal-detalle"
+            id="modalAvisoUsuario"
+            aria-labelledby="tituloAvisoUsuario">
 
         <div class="modal-contenido modal-aviso-contenido">
 
@@ -353,7 +344,9 @@
 
                 <button type="button"
                         id="btnCerrarAvisoUsuario"
-                        aria-label="Cerrar">
+                        class="modal-cerrar"
+                        aria-label="Cerrar"
+                        data-cerrar-modal>
                     ×
                 </button>
             </div>
@@ -363,13 +356,14 @@
             <div class="modal-acciones">
                 <button type="button"
                         class="btn-principal"
-                        id="btnAceptarAvisoUsuario">
+                        id="btnAceptarAvisoUsuario"
+                        data-cerrar-modal>
                     Aceptar
                 </button>
             </div>
 
         </div>
-    </div>
+    </dialog>
     <script src="/js/usuarios.js"></script>
     <script src="/js/sesion.js"></script>
 </body>

@@ -1,5 +1,4 @@
-﻿
-"use strict";
+﻿"use strict";
 
 // ============================================
 // ELEMENTOS DEL DOCUMENTO
@@ -19,18 +18,27 @@ const mensajeFormulario = document.getElementById("mensajeSolicitud");
 
 const selectUsuario = document.getElementById("solicitante");
 const selectCategoria = document.getElementById("categoriaSolicitud");
+const selectDepartamento = document.getElementById("departamentoSolicitud");
 const selectUbicacion = document.getElementById("ubicacionSolicitud");
 
 const selectPrioridad = document.getElementById("prioridadSolicitud");
 const selectEstado = document.getElementById("estadoSolicitud");
+const ayudaEstado = document.getElementById("ayudaEstadoSolicitud");
+const campoFecha = document.getElementById("fechaSolicitud");
 
 const API = "/api/solicitudes";
+
+// Reglas espejo de SolicitudesController: el servidor las vuelve a validar.
+const ESTADOS_NUEVA = ["Pendiente", "Activa"];
+const ESTADOS_SIN_AYUDA = ["Pendiente", "Activa", "Resuelta", "Cancelada"];
+const PRIORIDADES = ["Alta", "Media", "Baja"];
 
 let solicitudes = [];
 
 let catalogos = {
     usuarios: [],
     categorias: [],
+    departamentos: [],
     ubicaciones: []
 };
 
@@ -38,11 +46,28 @@ let catalogos = {
 // COMUNICACIÓN CON LA API
 // ============================================
 
+function obtenerMensajeError(datos, estadoHttp) {
+
+    const errores = datos?.errores && typeof datos.errores === "object"
+        ? Object.values(datos.errores).flat().filter(Boolean)
+        : [];
+
+    if (errores.length > 1) {
+        return [...new Set(errores)].join(" ");
+    }
+
+    return datos?.mensaje ||
+        errores[0] ||
+        datos?.title ||
+        `Error HTTP ${estadoHttp}`;
+}
+
 async function solicitarAPI(url, opciones = {}) {
 
     const configuracion = {
         ...opciones,
         credentials: "same-origin",
+        cache: "no-store",
         headers: {
             Accept: "application/json",
             ...(opciones.body
@@ -67,12 +92,7 @@ async function solicitarAPI(url, opciones = {}) {
     }
 
     if (!respuesta.ok) {
-        const mensaje =
-            datos?.mensaje ||
-            datos?.title ||
-            `Error HTTP ${respuesta.status}`;
-
-        throw new Error(mensaje);
+        throw new Error(obtenerMensajeError(datos, respuesta.status));
     }
 
     return datos;
@@ -90,6 +110,18 @@ function escapar(texto) {
         '"': "&quot;",
         "'": "&#39;"
     })[caracter]);
+}
+
+function normalizarTexto(texto) {
+    return String(texto ?? "")
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .trim()
+        .toLocaleLowerCase("es");
+}
+
+function mismoTexto(a, b) {
+    return normalizarTexto(a) === normalizarTexto(b);
 }
 
 function obtenerFechaLocal() {
@@ -131,20 +163,24 @@ function mostrarMensaje(texto, esError = true) {
 function clasePrioridad(prioridad) {
 
     return {
-        Alta: "prioridad-alta",
-        Media: "prioridad-media",
-        Baja: "prioridad-baja"
-    }[prioridad] || "prioridad-media";
+        alta: "prioridad-alta",
+        media: "prioridad-media",
+        baja: "prioridad-baja"
+    }[normalizarTexto(prioridad)] || "prioridad-media";
 }
 
 function claseEstado(estado) {
 
-    return {
-        Activa: "estado-proceso",
-        Pendiente: "estado-proceso",
-        "En proceso": "estado-entregada",
-        Resuelta: "estado-disponible"
-    }[estado] || "estado-proceso";
+    switch (normalizarTexto(estado)) {
+        case "resuelta":
+            return "estado-disponible";
+        case "en proceso":
+            return "estado-entregada";
+        case "cancelada":
+            return "estado-cancelada";
+        default:
+            return "estado-proceso";
+    }
 }
 
 // ============================================
@@ -173,6 +209,52 @@ function llenarSelector(selector, elementos, obtenerId, obtenerTexto, textoInici
     });
 }
 
+function obtenerDepartamentoSeleccionado() {
+
+    const id = Number(selectDepartamento.value);
+
+    return catalogos.departamentos.find(
+        d => d.idDepartamento === id
+    ) || null;
+}
+
+// Solo se ofrecen ubicaciones del departamento elegido (o sin departamento),
+// la misma regla que aplica el servidor al guardar.
+function renderizarUbicaciones(idSeleccionado = selectUbicacion.value) {
+
+    const departamento = obtenerDepartamentoSeleccionado();
+
+    const disponibles = departamento
+        ? catalogos.ubicaciones.filter(u =>
+            !u.departamento ||
+            mismoTexto(u.departamento, departamento.nombre))
+        : [];
+
+    let textoInicial = "Selecciona primero un departamento";
+
+    if (departamento) {
+        textoInicial = disponibles.length
+            ? "Sin ubicación específica"
+            : "Sin ubicaciones registradas en este departamento";
+    }
+
+    llenarSelector(
+        selectUbicacion,
+        disponibles,
+        u => u.idUbicacion,
+        u => u.nombre,
+        textoInicial
+    );
+
+    selectUbicacion.disabled = disponibles.length === 0;
+
+    const valor = String(idSeleccionado ?? "");
+
+    if (valor && disponibles.some(u => String(u.idUbicacion) === valor)) {
+        selectUbicacion.value = valor;
+    }
+}
+
 function renderizarCatalogos() {
 
     llenarSelector(
@@ -192,17 +274,26 @@ function renderizarCatalogos() {
     );
 
     llenarSelector(
-        selectUbicacion,
-        catalogos.ubicaciones,
-        u => u.idUbicacion,
-        u => u.nombre,
-        "Selecciona una ubicación"
+        selectDepartamento,
+        catalogos.departamentos,
+        d => d.idDepartamento,
+        d => d.nombre,
+        "Selecciona un departamento"
     );
+
+    renderizarUbicaciones("");
 }
 
 async function cargarCatalogos() {
 
-    catalogos = await solicitarAPI(`${API}/catalogos`);
+    const datos = await solicitarAPI(`${API}/catalogos`);
+
+    catalogos = {
+        usuarios: Array.isArray(datos?.usuarios) ? datos.usuarios : [],
+        categorias: Array.isArray(datos?.categorias) ? datos.categorias : [],
+        departamentos: Array.isArray(datos?.departamentos) ? datos.departamentos : [],
+        ubicaciones: Array.isArray(datos?.ubicaciones) ? datos.ubicaciones : []
+    };
 
     renderizarCatalogos();
 }
@@ -213,7 +304,9 @@ async function cargarCatalogos() {
 
 async function cargarSolicitudes() {
 
-    solicitudes = await solicitarAPI(API);
+    const datos = await solicitarAPI(API);
+
+    solicitudes = Array.isArray(datos) ? datos : [];
 
     renderizarSolicitudes();
 }
@@ -228,10 +321,10 @@ function actualizarResumen() {
         solicitudes.length;
 
     document.getElementById("totalPendientes").textContent =
-        solicitudes.filter(s => s.estado === "Pendiente").length;
+        solicitudes.filter(s => mismoTexto(s.estado, "Pendiente")).length;
 
     document.getElementById("totalAtendidas").textContent =
-        solicitudes.filter(s => s.estado === "Resuelta").length;
+        solicitudes.filter(s => mismoTexto(s.estado, "Resuelta")).length;
 }
 
 // ============================================
@@ -240,29 +333,28 @@ function actualizarResumen() {
 
 function renderizarSolicitudes() {
 
-    const termino = buscar.value.trim().toLocaleLowerCase("es");
+    const termino = normalizarTexto(buscar.value);
 
     const resultados = solicitudes.filter(s => {
 
-        const coincideTexto = [
+        const coincideTexto = !termino || [
             s.titulo,
             s.solicitante,
             s.categoria,
+            s.departamento,
             s.ubicacion,
             s.idSolicitud
         ].some(valor =>
-            String(valor ?? "")
-                .toLocaleLowerCase("es")
-                .includes(termino)
+            normalizarTexto(valor).includes(termino)
         );
 
         const coincideEstado =
             !filtroEstado.value ||
-            s.estado === filtroEstado.value;
+            mismoTexto(s.estado, filtroEstado.value);
 
         const coincidePrioridad =
             !filtroPrioridad.value ||
-            s.prioridad === filtroPrioridad.value;
+            mismoTexto(s.prioridad, filtroPrioridad.value);
 
         return coincideTexto &&
             coincideEstado &&
@@ -274,14 +366,24 @@ function renderizarSolicitudes() {
         tabla.innerHTML = `
             <tr>
                 <td colspan="7" class="sin-resultados">
-                    No se encontraron solicitudes.
+                    ${solicitudes.length === 0
+                        ? "Todavía no hay solicitudes registradas."
+                        : "No se encontraron solicitudes con los filtros aplicados."}
                 </td>
             </tr>
         `;
 
     } else {
 
-        tabla.innerHTML = resultados.map(s => `
+        tabla.innerHTML = resultados.map(s => {
+
+            const totalAyudas = Number(s.totalAyudas) || 0;
+
+            const motivoBloqueo = totalAyudas > 0
+                ? `No se puede eliminar: tiene ${totalAyudas} ayuda(s) registrada(s). Puedes marcarla como Cancelada.`
+                : "";
+
+            return `
 
             <tr>
                 <td>
@@ -291,7 +393,7 @@ function renderizarSolicitudes() {
 
                         <div>
                             <strong>${escapar(s.titulo)}</strong>
-                            <small>ID: ${s.idSolicitud}</small>
+                            <small>ID: ${escapar(s.idSolicitud)}${totalAyudas > 0 ? ` · ${totalAyudas} ayuda(s)` : ""}</small>
                         </div>
 
                     </div>
@@ -299,7 +401,10 @@ function renderizarSolicitudes() {
 
                 <td>${escapar(s.solicitante)}</td>
 
-                <td>${escapar(s.categoria)}</td>
+                <td>
+                    ${escapar(s.categoria)}
+                    <small class="dato-secundario">${escapar(s.departamento || "Sin departamento")}</small>
+                </td>
 
                 <td>
                     <span class="prioridad ${clasePrioridad(s.prioridad)}">
@@ -322,7 +427,7 @@ function renderizarSolicitudes() {
                             type="button"
                             class="btn-accion"
                             data-accion="ver"
-                            data-id="${s.idSolicitud}"
+                            data-id="${escapar(s.idSolicitud)}"
                             title="Ver detalles"
                             aria-label="Ver detalles">
                             ◉
@@ -332,7 +437,7 @@ function renderizarSolicitudes() {
                             type="button"
                             class="btn-accion"
                             data-accion="editar"
-                            data-id="${s.idSolicitud}"
+                            data-id="${escapar(s.idSolicitud)}"
                             title="Editar"
                             aria-label="Editar">
                             ✎
@@ -342,9 +447,10 @@ function renderizarSolicitudes() {
                             type="button"
                             class="btn-accion eliminar"
                             data-accion="eliminar"
-                            data-id="${s.idSolicitud}"
-                            title="Eliminar"
-                            aria-label="Eliminar">
+                            data-id="${escapar(s.idSolicitud)}"
+                            title="${escapar(motivoBloqueo || "Eliminar")}"
+                            aria-label="${escapar(motivoBloqueo || "Eliminar")}"
+                            ${motivoBloqueo ? "disabled" : ""}>
                             ×
                         </button>
 
@@ -352,13 +458,62 @@ function renderizarSolicitudes() {
                 </td>
             </tr>
 
-        `).join("");
+        `;
+        }).join("");
     }
 
     document.getElementById("textoResultados").textContent =
         `Mostrando ${resultados.length} de ${solicitudes.length} registros`;
 
     actualizarResumen();
+}
+
+// ============================================
+// ESTADO SEGÚN LAS AYUDAS VINCULADAS
+// ============================================
+
+function configurarEstado(solicitud = null) {
+
+    let permitidos = ESTADOS_SIN_AYUDA;
+    let seleccionado = "Pendiente";
+    let texto = "El estado En proceso se asigna al vincular la solicitud con una oferta.";
+
+    if (!solicitud) {
+
+        permitidos = ESTADOS_NUEVA;
+        texto = "Una solicitud nueva se registra como Pendiente o Activa. En proceso, Resuelta y Cancelada se gestionan después.";
+
+    } else if (solicitud.tieneAyudaActiva) {
+
+        permitidos = ["En proceso"];
+        seleccionado = "En proceso";
+        texto = "Tiene una ayuda en proceso. Finaliza o cancela esa ayuda desde Ofrecer ayuda para cambiar el estado.";
+
+    } else if (solicitud.tieneAyudaFinalizada) {
+
+        permitidos = ["Resuelta"];
+        seleccionado = "Resuelta";
+        texto = "Fue atendida mediante una ayuda finalizada, por eso permanece como Resuelta.";
+
+    } else {
+
+        const actual = ESTADOS_SIN_AYUDA.find(e => mismoTexto(e, solicitud.estado));
+
+        seleccionado = actual || "Activa";
+
+        if (!actual) {
+            texto = `Figuraba como ${solicitud.estado || "sin estado"} sin una ayuda en proceso. Al guardar quedará como ${seleccionado}, salvo que elijas otro estado.`;
+        }
+    }
+
+    Array.from(selectEstado.options).forEach(opcion => {
+        opcion.disabled = !permitidos.includes(opcion.value);
+    });
+
+    selectEstado.value = seleccionado;
+    selectEstado.disabled = permitidos.length === 1;
+
+    ayudaEstado.textContent = texto;
 }
 
 // ============================================
@@ -369,15 +524,22 @@ function limpiarFormulario() {
 
     formulario.reset();
 
+    // Quita la categoría inactiva añadida al editar un registro antiguo.
+    selectCategoria
+        .querySelectorAll("option[data-temporal]")
+        .forEach(opcion => opcion.remove());
+
     document.getElementById("solicitudId").value = "";
 
     document.getElementById("tituloModal").textContent =
         "Nueva solicitud";
 
-    document.getElementById("fechaSolicitud").value =
-        obtenerFechaLocal();
+    campoFecha.max = obtenerFechaLocal();
+    campoFecha.value = obtenerFechaLocal();
 
-    selectEstado.value = "Pendiente";
+    renderizarUbicaciones("");
+
+    configurarEstado(null);
 
     mostrarMensaje("", false);
 }
@@ -385,6 +547,20 @@ function limpiarFormulario() {
 // ============================================
 // FORMULARIO: EDITAR SOLICITUD
 // ============================================
+
+function idDepartamentoDeSolicitud(solicitud) {
+
+    if (solicitud.idDepartamento) {
+        return String(solicitud.idDepartamento);
+    }
+
+    // Registros antiguos sin id_departamento: se intenta por el nombre mostrado.
+    const porNombre = catalogos.departamentos.find(
+        d => mismoTexto(d.nombre, solicitud.departamento)
+    );
+
+    return porNombre ? String(porNombre.idDepartamento) : "";
+}
 
 function editarSolicitud(id) {
 
@@ -403,7 +579,7 @@ function editarSolicitud(id) {
         solicitud.idSolicitud;
 
     document.getElementById("tituloSolicitud").value =
-        solicitud.titulo;
+        solicitud.titulo ?? "";
 
     selectUsuario.value =
         solicitud.idUsuario ?? "";
@@ -411,20 +587,49 @@ function editarSolicitud(id) {
     selectCategoria.value =
         solicitud.idCategoria ?? "";
 
-    selectUbicacion.value =
-        solicitud.idUbicacion ?? "";
+    const avisos = [];
+
+    if (solicitud.idCategoria && selectCategoria.value !== String(solicitud.idCategoria)) {
+
+        const opcion = new Option(
+            `${solicitud.categoria || "Categoría"} (inactiva)`,
+            solicitud.idCategoria
+        );
+
+        opcion.dataset.temporal = "true";
+        opcion.disabled = true;
+
+        selectCategoria.appendChild(opcion);
+        selectCategoria.value = "";
+
+        avisos.push(`La categoría registrada (${solicitud.categoria}) está inactiva; selecciona una categoría activa.`);
+    }
+
+    selectDepartamento.value =
+        idDepartamentoDeSolicitud(solicitud);
+
+    renderizarUbicaciones(solicitud.idUbicacion ?? "");
+
+    if (solicitud.idUbicacion &&
+        selectUbicacion.value !== String(solicitud.idUbicacion)) {
+
+        avisos.push(`La ubicación registrada (${solicitud.direccion || solicitud.ubicacion}) no pertenece al departamento seleccionado; elige otra o déjala vacía.`);
+    }
 
     selectPrioridad.value =
-        solicitud.prioridad ?? "Media";
+        PRIORIDADES.find(p => mismoTexto(p, solicitud.prioridad)) || "Media";
 
-    selectEstado.value =
-        solicitud.estado ?? "Pendiente";
+    configurarEstado(solicitud);
 
-    document.getElementById("fechaSolicitud").value =
+    campoFecha.value =
         fechaParaInput(solicitud.fechaPublicacion);
 
     document.getElementById("descripcionSolicitud").value =
-        solicitud.descripcion;
+        solicitud.descripcion ?? "";
+
+    if (avisos.length) {
+        mostrarMensaje(avisos.join(" "));
+    }
 
     modal.showModal();
 }
@@ -444,14 +649,28 @@ function verDetalles(id) {
     document.getElementById("detalleTitulo").textContent =
         solicitud.titulo;
 
+    const totalAyudas = Number(solicitud.totalAyudas) || 0;
+
+    let situacionAyudas = "Sin ayudas vinculadas";
+
+    if (solicitud.tieneAyudaActiva) {
+        situacionAyudas = `${totalAyudas} ayuda(s) registrada(s); una está en proceso`;
+    } else if (solicitud.tieneAyudaFinalizada) {
+        situacionAyudas = `${totalAyudas} ayuda(s) registrada(s); atendida con una ayuda finalizada`;
+    } else if (totalAyudas > 0) {
+        situacionAyudas = `${totalAyudas} ayuda(s) cancelada(s)`;
+    }
+
     const campos = [
         ["Identificador", solicitud.idSolicitud],
         ["Solicitante", solicitud.solicitante],
         ["Categoría", solicitud.categoria],
-        ["Ubicación", solicitud.ubicacion],
+        ["Departamento", solicitud.departamento || "Sin departamento"],
+        ["Ubicación específica", solicitud.direccion || "Sin ubicación específica"],
         ["Prioridad", solicitud.prioridad],
         ["Fecha de publicación", formatoFecha(solicitud.fechaPublicacion)],
         ["Estado", solicitud.estado],
+        ["Ayudas", situacionAyudas],
         ["Descripción", solicitud.descripcion]
     ];
 
@@ -478,21 +697,23 @@ async function eliminarSolicitud(id) {
 
     if (!solicitud) return;
 
-    const confirmar = confirm(
-        `¿Deseas eliminar la solicitud "${solicitud.titulo}"?`
-    );
+    const confirmar = await Modales.confirmar({
+        titulo: "¿Eliminar la solicitud?",
+        mensaje: `Se eliminará la solicitud «${solicitud.titulo}».`,
+        textoConfirmar: "Eliminar solicitud"
+    });
 
     if (!confirmar) return;
 
     try {
 
-        await solicitarAPI(`${API}/${id}`, {
+        const respuesta = await solicitarAPI(`${API}/${id}`, {
             method: "DELETE"
         });
 
         await cargarSolicitudes();
 
-        alert("Solicitud eliminada correctamente.");
+        alert(respuesta?.mensaje || "Solicitud eliminada correctamente.");
 
     } catch (error) {
 
@@ -518,7 +739,11 @@ formulario.addEventListener("submit", async evento => {
 
         idCategoria: Number(selectCategoria.value),
 
-        idUbicacion: Number(selectUbicacion.value),
+        idDepartamento: Number(selectDepartamento.value),
+
+        idUbicacion: selectUbicacion.value
+            ? Number(selectUbicacion.value)
+            : null,
 
         titulo: document.getElementById("tituloSolicitud")
             .value.trim(),
@@ -526,9 +751,9 @@ formulario.addEventListener("submit", async evento => {
         descripcion: document.getElementById("descripcionSolicitud")
             .value.trim(),
 
-        fechaPublicacion:
-            document.getElementById("fechaSolicitud").value +
-            "T00:00:00",
+        fechaPublicacion: campoFecha.value
+            ? `${campoFecha.value}T00:00:00`
+            : null,
 
         prioridad: selectPrioridad.value,
 
@@ -538,11 +763,11 @@ formulario.addEventListener("submit", async evento => {
     if (
         !registro.idUsuario ||
         !registro.idCategoria ||
-        !registro.idUbicacion
+        !registro.idDepartamento
     ) {
 
         mostrarMensaje(
-            "Selecciona un usuario, categoría y ubicación válidos."
+            "Selecciona un usuario, una categoría y un departamento válidos."
         );
 
         return;
@@ -552,6 +777,15 @@ formulario.addEventListener("submit", async evento => {
 
         mostrarMensaje(
             "Completa todos los campos obligatorios."
+        );
+
+        return;
+    }
+
+    if (campoFecha.value && campoFecha.value > obtenerFechaLocal()) {
+
+        mostrarMensaje(
+            "La fecha de publicación no puede ser posterior a hoy."
         );
 
         return;
@@ -623,6 +857,11 @@ document.getElementById("btnCancelar")
 document.getElementById("btnCerrarDetalle")
     .addEventListener("click", () => modalDetalles.close());
 
+selectDepartamento.addEventListener("change", () => {
+
+    renderizarUbicaciones();
+});
+
 // ============================================
 // BÚSQUEDA Y FILTROS
 // ============================================
@@ -659,7 +898,7 @@ tabla.addEventListener("click", evento => {
         "button[data-accion]"
     );
 
-    if (!boton) return;
+    if (!boton || boton.disabled) return;
 
     const id = Number(boton.dataset.id);
 

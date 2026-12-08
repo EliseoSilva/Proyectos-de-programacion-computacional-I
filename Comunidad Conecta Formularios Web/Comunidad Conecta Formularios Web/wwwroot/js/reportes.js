@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 
 // API
 const API_REPORTES = "/api/reportes";
@@ -581,6 +581,13 @@ function verDetalles(id) {
         </p>
 
         <p>
+            <strong>Fecha de resolución:</strong>
+            ${reporte.fechaResolucion
+                ? formatearFecha(reporte.fechaResolucion)
+                : "Pendiente (se registra al marcar el reporte como Resuelto)"}
+        </p>
+
+        <p>
             <strong>Descripción:</strong>
         </p>
 
@@ -606,9 +613,11 @@ async function eliminarReporte(id) {
         return;
     }
 
-    const confirmar = confirm(
-        `¿Estás seguro de eliminar el reporte #${id}? Esta acción no se puede deshacer.`
-    );
+    const confirmar = await Modales.confirmar({
+        titulo: "¿Eliminar el reporte?",
+        mensaje: `Se eliminará el reporte #${id}. Esta acción no se puede deshacer.`,
+        textoConfirmar: "Eliminar reporte"
+    });
 
     if (!confirmar) return;
 

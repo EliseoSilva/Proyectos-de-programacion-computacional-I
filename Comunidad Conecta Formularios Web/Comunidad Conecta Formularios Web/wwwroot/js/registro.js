@@ -8,6 +8,34 @@ const correoRegistro = document.getElementById("correoRegistro");
 const telefono = document.getElementById("telefono");
 const claveRegistro = document.getElementById("claveRegistro");
 const confirmarClave = document.getElementById("confirmarClave");
+const departamentoRegistro = document.getElementById("departamentoRegistro");
+
+// Catálogo oficial de departamentos (usado por las recomendaciones).
+async function cargarDepartamentos() {
+    if (!departamentoRegistro) return;
+
+    try {
+        const respuesta = await fetch("/api/catalogos/departamentos", {
+            headers: { Accept: "application/json" },
+            credentials: "same-origin"
+        });
+
+        if (!respuesta.ok) return;
+
+        const departamentos = await respuesta.json();
+
+        departamentos.forEach(departamento => {
+            const opcion = document.createElement("option");
+            opcion.value = departamento.nombre;
+            opcion.textContent = departamento.nombre;
+            departamentoRegistro.appendChild(opcion);
+        });
+    } catch (error) {
+        console.warn("No fue posible cargar los departamentos:", error);
+    }
+}
+
+cargarDepartamentos();
 
 const mensajeRegistro = document.getElementById("mensajeRegistro");
 
@@ -39,6 +67,7 @@ formRegistro.addEventListener("submit", async (evento) => {
         apellidos: apellidos.value.trim(),
         correo: correoRegistro.value.trim(),
         telefono: telefono.value.trim(),
+        departamento: departamentoRegistro?.value || null,
         contrasena: claveRegistro.value
     };
 

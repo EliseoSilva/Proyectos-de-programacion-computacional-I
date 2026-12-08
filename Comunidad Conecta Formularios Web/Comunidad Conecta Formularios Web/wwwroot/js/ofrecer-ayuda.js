@@ -77,14 +77,26 @@ async function solicitarAPI(url, opciones = {}) {
     }
 
     if (!respuesta.ok) {
-        throw new Error(
-            datos?.mensaje ||
-            datos?.title ||
-            `Error HTTP ${respuesta.status}`
-        );
+        throw new Error(obtenerMensajeError(datos, respuesta.status));
     }
 
     return datos;
+}
+
+function obtenerMensajeError(datos, estadoHttp) {
+
+    const errores = datos?.errores && typeof datos.errores === "object"
+        ? Object.values(datos.errores).flat().filter(Boolean)
+        : [];
+
+    if (errores.length > 1) {
+        return [...new Set(errores)].join(" ");
+    }
+
+    return datos?.mensaje ||
+        errores[0] ||
+        datos?.title ||
+        `Error HTTP ${estadoHttp}`;
 }
 
 // ============================================
@@ -237,7 +249,7 @@ function renderizarCatalogos() {
         catalogos.ubicaciones,
         u => u.idUbicacion,
         u => u.nombre,
-        "Selecciona una ubicación"
+        "Sin ubicación específica"
     );
 
     llenarSelector(
@@ -274,25 +286,101 @@ async function cargarCatalogos() {
 
 async function cargarCatalogosAyudas() {
 
-    catalogosAyudas = await solicitarAPI(
+    const datos = await solicitarAPI(
         `${API_AYUDAS}/catalogos`
     );
+
+    catalogosAyudas = {
+        solicitudes: Array.isArray(datos?.solicitudes) ? datos.solicitudes : [],
+        ofertas: Array.isArray(datos?.ofertas) ? datos.ofertas : []
+    };
 
     llenarSelector(
         selectSolicitudAyuda,
         catalogosAyudas.solicitudes,
         s => s.idSolicitud,
-        s => `${s.titulo} (${s.estado})`,
+        s => `${s.titulo} · ${s.solicitante} · ${s.categoria} · ${s.departamento} (${s.estado}, prioridad ${s.prioridad})`,
         "Selecciona una solicitud"
     );
 
-    llenarSelector(
-        selectOfertaAyuda,
-        catalogosAyudas.ofertas,
-        o => o.idOferta,
-        o => `${o.titulo} (${o.estado})`,
-        "Selecciona una oferta"
+    renderizarOfertasParaAyuda();
+}
+
+// Ofertas compatibles con la solicitud elegida: se excluyen las de la misma
+// persona (el servidor también lo impide) y se agrupan por categoría.
+function renderizarOfertasParaAyuda() {
+
+    if (!selectOfertaAyuda) return;
+
+    const idSolicitud = Number(selectSolicitudAyuda?.value);
+
+    const solicitud = catalogosAyudas.solicitudes.find(
+        s => s.idSolicitud === idSolicitud
     );
+
+    const valorPrevio = selectOfertaAyuda.value;
+
+    selectOfertaAyuda.replaceChildren();
+
+    const opcionInicial = document.createElement("option");
+
+    opcionInicial.value = "";
+
+    selectOfertaAyuda.appendChild(opcionInicial);
+
+    if (!solicitud) {
+
+        opcionInicial.textContent = "Selecciona primero una solicitud";
+        selectOfertaAyuda.disabled = true;
+
+        return;
+    }
+
+    const compatibles = catalogosAyudas.ofertas.filter(
+        o => o.idUsuario !== solicitud.idUsuario
+    );
+
+    const mismaCategoria = compatibles.filter(
+        o => o.idCategoria === solicitud.idCategoria
+    );
+
+    const otrasCategorias = compatibles.filter(
+        o => o.idCategoria !== solicitud.idCategoria
+    );
+
+    opcionInicial.textContent = compatibles.length
+        ? "Selecciona una oferta"
+        : "No hay ofertas disponibles de otras personas";
+
+    const agregarGrupo = (etiqueta, elementos) => {
+
+        if (elementos.length === 0) return;
+
+        const grupo = document.createElement("optgroup");
+
+        grupo.label = etiqueta;
+
+        elementos.forEach(o => {
+
+            const opcion = document.createElement("option");
+
+            opcion.value = o.idOferta;
+            opcion.textContent = `${o.titulo} · ${o.oferente} · ${o.categoria}`;
+
+            grupo.appendChild(opcion);
+        });
+
+        selectOfertaAyuda.appendChild(grupo);
+    };
+
+    agregarGrupo(`Misma categoría (${solicitud.categoria})`, mismaCategoria);
+    agregarGrupo("Otras categorías", otrasCategorias);
+
+    selectOfertaAyuda.disabled = compatibles.length === 0;
+
+    if (valorPrevio && compatibles.some(o => String(o.idOferta) === valorPrevio)) {
+        selectOfertaAyuda.value = valorPrevio;
+    }
 }
 
 // ============================================
@@ -593,7 +681,7 @@ function renderizarAyudas() {
                         type="button"
                         class="btn-accion"
                         data-accion-ayuda="finalizar"
-                        data-id="${a.idAyuda}"
+                        data-id="${escapar(a.idAyuda)}"
                         title="Marcar como finalizada"
                         aria-label="Finalizar ayuda">
                         ✓
@@ -603,7 +691,7 @@ function renderizarAyudas() {
                         type="button"
                         class="btn-accion eliminar"
                         data-accion-ayuda="cancelar"
-                        data-id="${a.idAyuda}"
+                        data-id="${escapar(a.idAyuda)}"
                         title="Cancelar ayuda"
                         aria-label="Cancelar ayuda">
                         ×
@@ -616,11 +704,19 @@ function renderizarAyudas() {
         return `
             <tr>
 
-                <td>${a.idAyuda}</td>
+                <td>${escapar(a.idAyuda)}</td>
 
-                <td>${escapar(a.solicitud)}</td>
+                <td>
+                    <strong>${escapar(a.solicitud)}</strong>
+                    <small class="dato-secundario">
+                        ${escapar(a.solicitante)} · ${escapar(a.categoria)} · ${escapar(a.departamento)} · Prioridad ${escapar(a.prioridad)}
+                    </small>
+                </td>
 
-                <td>${escapar(a.oferta)}</td>
+                <td>
+                    <strong>${escapar(a.oferta)}</strong>
+                    <small class="dato-secundario">${escapar(a.oferente)}</small>
+                </td>
 
                 <td>${formatoFecha(a.fecha)}</td>
 
@@ -797,9 +893,11 @@ async function eliminarOferta(id) {
         return;
     }
 
-    const confirmar = confirm(
-        `¿Deseas eliminar la oferta "${oferta.titulo}"?`
-    );
+    const confirmar = await Modales.confirmar({
+        titulo: "¿Eliminar la oferta?",
+        mensaje: `Se eliminará la oferta «${oferta.titulo}».`,
+        textoConfirmar: "Eliminar oferta"
+    });
 
     if (!confirmar) return;
 
@@ -843,7 +941,9 @@ formulario.addEventListener("submit", async evento => {
 
         idCategoria: Number(selectCategoria.value),
 
-        idUbicacion: Number(selectUbicacion.value),
+        idUbicacion: selectUbicacion.value
+            ? Number(selectUbicacion.value)
+            : null,
 
         titulo: document.getElementById("tituloOferta")
             .value.trim(),
@@ -858,12 +958,11 @@ formulario.addEventListener("submit", async evento => {
 
     if (
         !registro.idUsuario ||
-        !registro.idCategoria ||
-        !registro.idUbicacion
+        !registro.idCategoria
     ) {
 
         mostrarMensaje(
-            "Selecciona un usuario, categoría y ubicación válidos."
+            "Selecciona un usuario y una categoría válidos."
         );
 
         return;
@@ -999,7 +1098,7 @@ if (formularioAyuda) {
             formularioAyuda.querySelector('button[type="submit"]');
 
         botonGuardar.disabled = true;
-        botonGuardar.textContent = "Registrando...";
+        botonGuardar.textContent = "Vinculando...";
 
         try {
 
@@ -1028,7 +1127,7 @@ if (formularioAyuda) {
         } finally {
 
             botonGuardar.disabled = false;
-            botonGuardar.textContent = "Registrar ayuda";
+            botonGuardar.textContent = "Vincular ayuda";
         }
     });
 }
@@ -1049,9 +1148,13 @@ async function cambiarEstadoAyuda(id, nuevoEstado) {
         ? "finalizar"
         : "cancelar";
 
-    const confirmar = confirm(
-        `¿Deseas ${accion} esta ayuda relacionada con "${ayuda.solicitud}"?`
-    );
+    const confirmar = await Modales.confirmar({
+        titulo: accion === "finalizar" ? "¿Finalizar esta ayuda?" : "¿Cancelar esta ayuda?",
+        mensaje: `La ayuda está relacionada con «${ayuda.solicitud}».`,
+        textoConfirmar: accion === "finalizar" ? "Finalizar ayuda" : "Cancelar ayuda",
+        textoCancelar: "Volver",
+        tipo: accion === "finalizar" ? "info" : "peligro"
+    });
 
     if (!confirmar) return;
 
@@ -1108,9 +1211,13 @@ async function finalizarOferta(id) {
         return;
     }
 
-    const confirmar = confirm(
-        `¿Deseas finalizar la oferta "${oferta.titulo}"? Esta acción cerrará la oferta.`
-    );
+    const confirmar = await Modales.confirmar({
+        titulo: "¿Finalizar la oferta?",
+        mensaje: `Esta acción cerrará la oferta «${oferta.titulo}».`,
+        textoConfirmar: "Finalizar oferta",
+        textoCancelar: "Volver",
+        tipo: "info"
+    });
 
     if (!confirmar) return;
 
@@ -1159,6 +1266,9 @@ document.getElementById("btnCerrarDetalle")
 
 document.getElementById("btnNuevaAyuda")
     ?.addEventListener("click", abrirModalAyuda);
+
+selectSolicitudAyuda
+    ?.addEventListener("change", renderizarOfertasParaAyuda);
 
 document.getElementById("btnCerrarAyuda")
     ?.addEventListener("click", () => modalAyuda?.close());

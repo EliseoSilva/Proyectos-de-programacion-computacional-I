@@ -9,6 +9,9 @@
     <link rel="stylesheet" href="/css/estilos.css">
     <link rel="stylesheet" href="/css/inicio.css">
     <link rel="stylesheet" href="/css/inicio-ciudadano.css">
+    <link rel="stylesheet" href="/css/tema.css" id="estilosTemaGlobal">
+    <link rel="stylesheet" href="/css/interfaz.css">
+    <script src="/js/interfaz.js"></script>
 </head>
 <body class="pagina-inicio pagina-ciudadano">
     <aside class="barra-lateral">
@@ -21,14 +24,16 @@
         </a>
 
         <p class="menu-titulo">MI ESPACIO</p>
-        <nav class="navegacion">
-            <a href="/paginas/inicio-ciudadano.html" class="enlace-menu activo" aria-current="page"><span>⌂</span> Inicio</a>
-            <a href="/paginas/solicitar-ayuda.html" class="enlace-menu"><span>▤</span> Solicitar ayuda</a>
-            <a href="/paginas/ofrecer-ayuda-ciudadano.html" class="enlace-menu"><span>✚</span> Ofrecer ayuda</a>
-            <a href="/paginas/donaciones-ciudadano.html" class="enlace-menu"><span>♡</span> Donaciones</a>
-            <a href="/paginas/mascotas-ciudadano.html" class="enlace-menu"><span>♧</span> Mascotas</a>
-            <a href="/paginas/actividades-ciudadano.html" class="enlace-menu"><span>▦</span> Actividades</a>
-            <a href="/paginas/perfil.html" class="enlace-menu"><span>♙</span> Mi perfil</a>
+        <nav class="navegacion" aria-label="Menú principal">
+            <a href="/paginas/inicio-ciudadano.html" class="enlace-menu activo" aria-current="page"><span aria-hidden="true">⌂</span> Inicio</a>
+            <a href="/paginas/oportunidades.html" class="enlace-menu"><span aria-hidden="true">✦</span> Para mí</a>
+            <a href="/paginas/solicitar-ayuda.html" class="enlace-menu"><span aria-hidden="true">▤</span> Solicitar ayuda</a>
+            <a href="/paginas/ofrecer-ayuda-ciudadano.html" class="enlace-menu"><span aria-hidden="true">✚</span> Ofrecer ayuda</a>
+            <a href="/paginas/donaciones-ciudadano.html" class="enlace-menu"><span aria-hidden="true">♡</span> Donaciones</a>
+            <a href="/paginas/reportes-ciudadano.html" class="enlace-menu"><span aria-hidden="true">⚑</span> Reportar problema</a>
+            <a href="/paginas/mascotas-ciudadano.html" class="enlace-menu"><span aria-hidden="true">♧</span> Mascotas</a>
+            <a href="/paginas/actividades-ciudadano.html" class="enlace-menu"><span aria-hidden="true">▦</span> Actividades</a>
+            <a href="/paginas/perfil.html" class="enlace-menu"><span aria-hidden="true">◉</span> Mi perfil</a>
         </nav>
 
         <div class="lateral-inferior">
@@ -75,6 +80,13 @@
             </div>
 
             <section class="accesos acciones-ciudadano">
+                <a href="/paginas/oportunidades.html" class="acceso-card accion-ciudadano">
+                    <div class="acceso-icono azul">✦</div>
+                    <h3>Oportunidades para mí</h3>
+                    <p>Descubre solicitudes que coinciden con tus habilidades y tu departamento.</p>
+                    <span class="acceso-accion">Ver recomendaciones →</span>
+                </a>
+
                 <a href="/paginas/solicitar-ayuda.html" class="acceso-card accion-ciudadano">
                     <div class="acceso-icono azul">▤</div>
                     <h3>Solicitar ayuda</h3>
@@ -90,14 +102,21 @@
                 </a>
 
                 <a href="/paginas/donaciones-ciudadano.html" class="acceso-card accion-ciudadano">
-                    <div class="acceso-icono naranja">♧</div>
+                    <div class="acceso-icono naranja">♡</div>
                     <h3>Donaciones</h3>
                     <p>Publica artículos o recursos que deseas compartir con la comunidad.</p>
                     <span class="acceso-accion">Publicar una donación →</span>
                 </a>
 
+                <a href="/paginas/reportes-ciudadano.html" class="acceso-card accion-ciudadano">
+                    <div class="acceso-icono naranja">⚑</div>
+                    <h3>Reportar un problema</h3>
+                    <p>Informa alumbrado dañado, basura acumulada u otras situaciones y sigue su atención.</p>
+                    <span class="acceso-accion">Crear un reporte →</span>
+                </a>
+
                 <a href="/paginas/mascotas-ciudadano.html" class="acceso-card accion-ciudadano">
-                    <div class="acceso-icono morado">♡</div>
+                    <div class="acceso-icono morado">♧</div>
                     <h3>Mascotas perdidas</h3>
                     <p>Consulta y comparte reportes de mascotas perdidas, encontradas o en adopción.</p>
                     <span class="acceso-accion">Ver reportes →</span>
@@ -113,7 +132,7 @@
                 <a href="/paginas/perfil.html" class="acceso-card accion-ciudadano tarjeta-perfil">
                     <div class="acceso-icono verde">♙</div>
                     <h3>Mi perfil</h3>
-                    <p>Consulta y actualiza tus datos personales y tu fotografía de perfil.</p>
+                    <p>Actualiza tus datos, tu departamento y tus habilidades para recibir mejores recomendaciones.</p>
                     <span class="acceso-accion">Administrar mi perfil →</span>
                 </a>
             </section>

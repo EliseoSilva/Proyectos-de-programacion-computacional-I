@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -41,6 +41,15 @@ public partial class Donacione
     [Unicode(false)]
     public string? Estado { get; set; }
 
+    [Column("id_usuario_receptor")]
+    public int? IdUsuarioReceptor { get; set; }
+
+    [Column("fecha_reserva", TypeName = "datetime")]
+    public DateTime? FechaReserva { get; set; }
+
+    [Column("fecha_entrega", TypeName = "datetime")]
+    public DateTime? FechaEntrega { get; set; }
+
     [ForeignKey("IdCategoria")]
     [InverseProperty("Donaciones")]
     public virtual Categoria? IdCategoriaNavigation { get; set; }
@@ -52,4 +61,8 @@ public partial class Donacione
     [ForeignKey("IdUsuario")]
     [InverseProperty("Donaciones")]
     public virtual Usuario? IdUsuarioNavigation { get; set; }
+
+    [ForeignKey("IdUsuarioReceptor")]
+    [InverseProperty("DonacionesRecibidas")]
+    public virtual Usuario? IdUsuarioReceptorNavigation { get; set; }
 }

@@ -1,4 +1,4 @@
-﻿
+
 using Comunidad_Conecta_Formularios_Web.Data;
 using Comunidad_Conecta_Formularios_Web.Models.DTOs.Categorias;
 using Comunidad_Conecta_Formularios_Web.Models.EntidadesBD;
@@ -110,6 +110,11 @@ public class CategoriasController : ControllerBase
             });
         }
 
+        if (await _context.Categorias.AnyAsync(c => c.Nombre == nombre))
+        {
+            return Conflict(new { mensaje = "Ya existe una categoría con ese nombre." });
+        }
+
         var categoria = new Categoria
         {
             Nombre = nombre,
@@ -121,7 +126,14 @@ public class CategoriasController : ControllerBase
 
         _context.Categorias.Add(categoria);
 
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            return Conflict(new { mensaje = "No se pudo crear la categoría. Comprueba que el nombre no esté repetido." });
+        }
 
         var respuesta = ConvertirDto(categoria);
 
@@ -163,6 +175,12 @@ public class CategoriasController : ControllerBase
             });
         }
 
+        if (await _context.Categorias.AnyAsync(c =>
+            c.IdCategoria != id && c.Nombre == nombre))
+        {
+            return Conflict(new { mensaje = "Ya existe otra categoría con ese nombre." });
+        }
+
         categoria.Nombre = nombre;
 
         categoria.Descripcion =
@@ -176,7 +194,14 @@ public class CategoriasController : ControllerBase
             categoria.Estado = datos.Estado.Value;
         }
 
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            return Conflict(new { mensaje = "No se pudieron guardar los cambios. Comprueba que el nombre no esté repetido." });
+        }
 
         return Ok(new
         {

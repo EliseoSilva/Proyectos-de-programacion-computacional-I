@@ -435,14 +435,21 @@
     margin-top: 8px;
 }
 
-.input-archivo-perfil {
+/* Mayor especificidad que ".perfil-form-grid .campo input" (width: 100%),
+   que convertía el selector oculto en un elemento de 1440 px y provocaba
+   desplazamiento horizontal en la página. */
+.input-archivo-perfil,
+.perfil-form-grid .campo input.input-archivo-perfil {
     position: absolute;
     width: 1px;
     height: 1px;
+    min-width: 0;
+    min-height: 0;
     padding: 0;
     margin: -1px;
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
 }
@@ -480,6 +487,14 @@
     .btn-seleccionar-foto-perfil:active {
         transform: translateY(0);
     }
+
+/* El botón es un <label>: evita que herede el color oscuro de las etiquetas del formulario. */
+.perfil-form-grid .campo label.btn-seleccionar-foto-perfil {
+    display: inline-flex;
+    margin-bottom: 0;
+    color: #ffffff;
+    font-size: 13px;
+}
 
 .input-archivo-perfil:focus-visible + .btn-seleccionar-foto-perfil {
     outline: 3px solid #80baff;

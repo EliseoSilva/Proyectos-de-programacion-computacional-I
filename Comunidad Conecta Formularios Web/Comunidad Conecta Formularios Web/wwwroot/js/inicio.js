@@ -1,48 +1,53 @@
-﻿
-"use strict";
+﻿"use strict";
 
 // ============================================
-// CONFIGURACIÓN DE INDICADORES
+// INDICADORES DEL PANEL DE ADMINISTRACIÓN
 // ============================================
+
+// Los totales se calculan en SQL Server con COUNT (GET /api/analitica/resumen)
+// en lugar de descargar colecciones completas para contarlas en el navegador.
+const API_RESUMEN = "/api/analitica/resumen";
+
+const formatoNumero = new Intl.NumberFormat("es-SV");
 
 const indicadores = [
     {
         nombre: "Donaciones",
-        endpoint: "/api/donaciones",
         elementoValor: "totalDonaciones",
         elementoEstado: "estadoDonaciones",
-        descripcion: "Donaciones registradas"
+        valor: datos => datos.donaciones,
+        detalle: datos => `${formatoNumero.format(datos.donacionesDisponibles ?? 0)} disponibles para asignar`
     },
     {
         nombre: "Solicitudes",
-        endpoint: "/api/solicitudes",
         elementoValor: "totalSolicitudes",
         elementoEstado: "estadoSolicitudes",
-        descripcion: "Solicitudes registradas"
+        valor: datos => datos.solicitudes,
+        detalle: datos => `${formatoNumero.format(datos.solicitudesAbiertas ?? 0)} abiertas · ${formatoNumero.format(datos.ayudasEnProceso ?? 0)} ayudas en proceso`
     },
     {
         nombre: "Reportes de mascotas",
-        endpoint: "/api/mascotas",
         elementoValor: "totalMascotas",
         elementoEstado: "estadoMascotas",
-        descripcion: "Reportes registrados"
+        valor: datos => datos.mascotas,
+        detalle: () => "Reportes registrados"
     },
     {
         nombre: "Usuarios",
-        endpoint: "/api/usuarios",
         elementoValor: "totalUsuarios",
         elementoEstado: "estadoUsuarios",
-        descripcion: "Cuentas registradas"
+        valor: datos => datos.usuarios,
+        detalle: datos => `Cuentas registradas · ${formatoNumero.format(datos.reportesPendientes ?? 0)} reportes comunitarios por atender`
     }
 ];
 
 // ============================================
-// CONSULTAR UNA COLECCIÓN
+// CONSULTAR EL RESUMEN
 // ============================================
 
-async function consultarColeccion(endpoint) {
+async function consultarResumen() {
 
-    const respuesta = await fetch(endpoint, {
+    const respuesta = await fetch(API_RESUMEN, {
         method: "GET",
         credentials: "same-origin",
         cache: "no-store",
@@ -78,29 +83,24 @@ async function consultarColeccion(endpoint) {
         );
     }
 
-    if (!Array.isArray(datos)) {
+    if (!datos || typeof datos !== "object") {
 
         throw new Error(
-            "La API no devolvió una colección de registros."
+            "La API no devolvió el resumen esperado."
         );
     }
 
-    return datos.length;
+    return datos;
 }
 
 // ============================================
-// ACTUALIZAR UN INDICADOR
+// PINTAR LOS INDICADORES
 // ============================================
 
-async function cargarIndicador(indicador) {
+function obtenerElementos(indicador) {
 
-    const elementoValor = document.getElementById(
-        indicador.elementoValor
-    );
-
-    const elementoEstado = document.getElementById(
-        indicador.elementoEstado
-    );
+    const elementoValor = document.getElementById(indicador.elementoValor);
+    const elementoEstado = document.getElementById(indicador.elementoEstado);
 
     if (!elementoValor || !elementoEstado) {
 
@@ -108,62 +108,70 @@ async function cargarIndicador(indicador) {
             `No se encontraron los elementos HTML de ${indicador.nombre}.`
         );
 
-        return;
+        return null;
     }
 
-    elementoEstado.textContent = "Consultando registros...";
-
-    try {
-
-        const total = await consultarColeccion(
-            indicador.endpoint
-        );
-
-        elementoValor.textContent =
-            new Intl.NumberFormat("es-SV").format(total);
-
-        elementoEstado.textContent =
-            indicador.descripcion;
-
-        elementoValor.removeAttribute("title");
-
-    } catch (error) {
-
-        elementoValor.textContent = "—";
-
-        elementoEstado.textContent = "No disponible";
-
-        elementoValor.title = error.message;
-
-        console.error(
-            `Error al cargar ${indicador.nombre}:`,
-            error
-        );
-    }
+    return { elementoValor, elementoEstado };
 }
 
-// ============================================
-// CARGAR RESUMEN GENERAL
-// ============================================
+function mostrarCargando() {
+
+    indicadores.forEach(indicador => {
+
+        const elementos = obtenerElementos(indicador);
+
+        if (elementos) {
+            elementos.elementoEstado.textContent = "Consultando registros...";
+        }
+    });
+}
+
+function mostrarResumen(datos) {
+
+    indicadores.forEach(indicador => {
+
+        const elementos = obtenerElementos(indicador);
+
+        if (!elementos) return;
+
+        const valor = Number(indicador.valor(datos));
+
+        elementos.elementoValor.textContent = Number.isFinite(valor)
+            ? formatoNumero.format(valor)
+            : "—";
+
+        elementos.elementoEstado.textContent = indicador.detalle(datos);
+        elementos.elementoValor.removeAttribute("title");
+    });
+}
+
+function mostrarError(error) {
+
+    indicadores.forEach(indicador => {
+
+        const elementos = obtenerElementos(indicador);
+
+        if (!elementos) return;
+
+        elementos.elementoValor.textContent = "—";
+        elementos.elementoEstado.textContent = "No disponible";
+        elementos.elementoValor.title = error.message;
+    });
+
+    console.error("Error al cargar el resumen general:", error);
+}
 
 async function cargarResumenGeneral() {
 
-    const resultados = await Promise.allSettled(
-        indicadores.map(indicador =>
-            cargarIndicador(indicador)
-        )
-    );
+    mostrarCargando();
 
-    const errores = resultados.filter(
-        resultado => resultado.status === "rejected"
-    );
+    try {
 
-    if (errores.length > 0) {
+        mostrarResumen(await consultarResumen());
 
-        console.error(
-            "Se produjeron errores al cargar el resumen general:",
-            errores
-        );
+    } catch (error) {
+
+        mostrarError(error);
     }
 }
 

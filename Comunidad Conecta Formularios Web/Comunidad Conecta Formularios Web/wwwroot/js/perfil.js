@@ -449,7 +449,7 @@ function llenarFormulario(perfil) {
     correoUsuario.value = perfil.correo || "";
 
     telefonoUsuario.value = perfil.telefono || "";
-    departamentoUsuario.value = perfil.departamento || "";
+    seleccionarDepartamentoPerfil(perfil.departamento);
     direccionUsuario.value = perfil.direccion || "";
 
     biografiaUsuario.value = perfil.biografia || "";
@@ -468,8 +468,58 @@ function llenarFormulario(perfil) {
 // CARGAR PERFIL DESDE SQL SERVER
 // --------------------------------------------------
 
+function normalizarTextoPerfil(valor) {
+    return String(valor || "")
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .trim()
+        .toLowerCase();
+}
+
+function seleccionarDepartamentoPerfil(valor) {
+    if (!valor) {
+        departamentoUsuario.value = "";
+        return;
+    }
+
+    const buscado = normalizarTextoPerfil(valor);
+    const coincidencia = Array.from(departamentoUsuario.options)
+        .find(opcion => normalizarTextoPerfil(opcion.value) === buscado);
+
+    if (coincidencia) {
+        departamentoUsuario.value = coincidencia.value;
+        return;
+    }
+
+    const opcionHistorica = document.createElement("option");
+    opcionHistorica.value = valor;
+    opcionHistorica.textContent = `${valor} (elige un departamento del catálogo)`;
+    departamentoUsuario.appendChild(opcionHistorica);
+    departamentoUsuario.value = valor;
+}
+
+async function cargarDepartamentosPerfil() {
+    if (!departamentoUsuario || departamentoUsuario.tagName !== "SELECT") return;
+    if (departamentoUsuario.options.length > 1) return;
+
+    try {
+        const departamentos = await realizarPeticion("/api/catalogos/departamentos");
+
+        departamentos.forEach(departamento => {
+            const opcion = document.createElement("option");
+            opcion.value = departamento.nombre;
+            opcion.textContent = departamento.nombre;
+            departamentoUsuario.appendChild(opcion);
+        });
+    } catch (error) {
+        console.warn("No fue posible cargar los departamentos:", error);
+    }
+}
+
 async function cargarPerfil() {
     try {
+        await cargarDepartamentosPerfil();
+
         const resultado = await realizarPeticion(API_PERFIL);
 
         perfilActual = resultado.perfil;

@@ -1,4 +1,4 @@
-/*
+﻿/*
     Datos iniciales de referencia para Comunidad Conecta.
 
     Incluye exclusivamente catálogos compartidos:
@@ -16,11 +16,14 @@
 USE [bd_comunidadconecta];
 GO
 
-IF OBJECT_ID(N'dbo.CATEGORIAS', N'U') IS NULL
-    THROW 50001, 'No existe dbo.CATEGORIAS. Ejecuta primero ComunidadConecta_Schema.sql.', 1;
+SET NOCOUNT ON;
+GO
 
-IF OBJECT_ID(N'dbo.HABILIDADES', N'U') IS NULL
-    THROW 50002, 'No existe dbo.HABILIDADES. Ejecuta primero ComunidadConecta_Schema.sql.', 1;
+IF OBJECT_ID(N'dbo.CATEGORIAS', N'U') IS NULL OR OBJECT_ID(N'dbo.HABILIDADES', N'U') IS NULL
+BEGIN
+    RAISERROR(N'No existen CATEGORIAS o HABILIDADES. Ejecute primero ComunidadConecta_Schema.sql.', 16, 1);
+    SET NOEXEC ON;
+END
 GO
 
 DECLARE @Categorias TABLE
@@ -97,4 +100,7 @@ FROM dbo.HABILIDADES
 WHERE nombre_habilidad IN
     ('Carpintería', 'Electricidad', 'Primeros auxilios', 'Docencia')
 ORDER BY id_habilidad;
+GO
+
+SET NOEXEC OFF;
 GO
